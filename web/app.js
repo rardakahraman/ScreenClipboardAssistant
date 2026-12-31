@@ -194,7 +194,7 @@
       if (part.startsWith("[REDACTED:") && part.endsWith("]")) {
         const chip = document.createElement("span");
         chip.className = "redacted-chip";
-        chip.textContent = part;
+        chip.textContent = window.SCA_I18N.formatRedactedTag(part, state.lang);
         container.appendChild(chip);
       } else {
         container.appendChild(document.createTextNode(part));

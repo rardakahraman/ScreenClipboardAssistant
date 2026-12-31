@@ -490,6 +490,30 @@
     return role;
   }
 
+  const REDACTED_TYPE_TR = {
+    IBAN: "IBAN",
+    PHONE: "TELEFON",
+    EMAIL: "E-POSTA",
+    API_KEY: "API ANAHTARI",
+    SECRET: "GİZLİ ANAHTAR",
+    NATIONAL_ID: "TCKN",
+    TCKN: "TCKN",
+    CARD: "KREDİ KARTI",
+    CREDIT_CARD: "KREDİ KARTI"
+  };
+
+  function formatRedactedTag(rawTag, lang) {
+    const tag = String(rawTag || "");
+    if (lang === "en") return tag;
+
+    const match = /^\[REDACTED:\s*([^\]]+)\]$/i.exec(tag);
+    if (!match) return tag;
+
+    const rawType = match[1].trim();
+    const mapped = REDACTED_TYPE_TR[rawType.toUpperCase()] || rawType;
+    return `[GİZLENDİ: ${mapped}]`;
+  }
+
   function t(lang, key, vars) {
     const dict = TRANSLATIONS[lang] || TRANSLATIONS.tr;
     let text = Object.prototype.hasOwnProperty.call(dict, key)
@@ -509,6 +533,7 @@
     translateBuiltInTemplate,
     translateBuiltInCapture,
     translateSourceType,
-    translateRole
+    translateRole,
+    formatRedactedTag
   };
 })();
