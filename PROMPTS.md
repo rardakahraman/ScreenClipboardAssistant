@@ -534,3 +534,54 @@ Yapılacaklar:
 
 #### Manuel Müdahaleler / Düzeltmeler
 - Hiçbir uydurma e-posta veya harici bağlantı eklenmedi; iletişim ve geri bildirim için yalnızca `git remote -v` ile doğrulanan resmi GitHub deposu ve Issues sayfası kullanıldı.
+
+---
+
+### 2027-01-01 — Faz 3H — Web İlk Giriş Öğretici Turu (Onboarding) ve TR/EN Sıkça Sorulan Sorular (SSS)
+
+#### Kritik Promptlar
+```text
+ScreenClipboardAssistant v3.0.0 web arayüzüne (`web/`) ilk girişte gösterilen atlanabilir kısa bir öğretici tur (onboarding) ve TR/EN destekli Sıkça Sorulan Sorular (SSS) bölümü ekle. .agents/rules/ kurallarına uyarak doğrudan uygula.
+Kritik Sınırlar:
+- YALNIZCA `web/` klasörü ve `PROMPTS.md` güncellenecek; backend (`src/`), testler (`tests/`), WinForms ve `web/config.js` dosyalarına DOKUNMA.
+- `web/` klasörü sıfır build aracı, sıfır `node_modules` ve harici CDN olmadan saf HTML5/CSS3/ES6 kalacak.
+- `web/` içinde `innerHTML`, `outerHTML`, `document.write` veya `eval(` KULLANMA; tüm dinamik içerikleri `textContent` ve güvenli DOM düğümleriyle oluştur.
+- Mevcut koyu/açık tema, imleç ışıltısı ve `TR | EN` dil geçişiyle tam uyumlu olsun; `375px–390px` mobilde sıfır yatay taşma korunsun.
+
+Yapılacaklar:
+
+1. Atlanabilir İlk Giriş Turu (Onboarding — `web/index.html`, `web/styles.css`, `web/app.js`, `web/i18n.js`):
+   - Kullanıcı başarılı giriş yaptıktan sonra yalnızca `localStorage` içinde `sca_tour_completed` kaydı yoksa otomatik açılsın (giriş ekranında görünmesin).
+   - Tam olarak 4 kısa, net adımdan oluşan sade bir spotlight/kart turu olsun (hedef öğeyi hafifçe vurgulayarak veya mobilde temiz bir merkez kartı olarak):
+     1. **Kayıtlarım:** Buluta gönderdiğin tüm ekran kesiti ve pano kayıtları burada toplanır; `/` tuşuyla anında arayabilirsin.
+     2. **Yeni Kayıt:** Metin veya görsel ekleyebilir, istersen kaydederken yapay zekâ analizi çalıştırabilirsin.
+     3. **Otomatik Gizlilik:** IBAN, telefon, e-posta ve API anahtarları kaydedilmeden önce sunucuda otomatik maskelenir.
+     4. **Hızlı Araçlar:** Üst çubuktan dili (`TR | EN`) ve temayı değiştirebilir, kartlardan tek tıkla kopyalama yapabilirsin.
+   - Kart üzerinde adım göstergesi (`1 / 4`), **Geri**, **İleri / Bitir** ve her adımda görünür **Atla** düğmesi bulunsun; `Escape` tuşu veya `Atla` / `Bitir` tıklandığında `sca_tour_completed` kaydedilsin.
+   - Alt bilgideki (footer) veya Yardım/SSS modalındaki sade bir **Turu Tekrar Göster** bağlantısıyla kullanıcı istediğinde turu yeniden başlatabilsin.
+
+2. Sıkça Sorulan Sorular (SSS — `web/index.html`, `web/styles.css`, `web/i18n.js`):
+   - Hem giriş ekranının hem de giriş sonrası alt bilginin (footer) mevcut `Hakkında` / `İletişim` bağlantılarının yanına `SSS` (EN: `FAQ`) bağlantısı ekle.
+   - Tıklandığında mevcut modal stiliyle uyumlu bir pencerede saf HTML `<details>` / `<summary>` akordeon yapısıyla en fazla 5–6 net, gerçek soru-cevap listelensin (TR ve EN eksiksiz):
+     1. *Verilerim ve hassas bilgilerim nasıl korunuyor?* (`PrivacyGuard` otomatik maskeleme, `[GİZLENDİ]` / `[REDACTED]` mantığı.)
+     2. *İlk açılışta veya girişte neden bazen 30–50 saniye bekliyorum?* (Ücretsiz sunucu uyku modu / cold start.)
+     3. *Kayıtlarım otomatik olarak yapay zekâya gönderiliyor mu?* (Hayır, yalnızca kullanıcı açıkça seçtiğinde.)
+     4. *Windows masaüstü uygulamasıyla nasıl eşleştiririm?* (Ayarlar → Bulut Hesabı üzerinden sunucu adresi ve giriş bilgisiyle manuel gönderim.)
+     5. *Kendi sunucu adresimi kullanabilir miyim?* (Giriş ekranındaki veya yan menüdeki API Bağlantı Ayarı.)
+     6. *Kayıtlarımı nasıl silebilirim?* (İlgili kaydın detay penceresindeki silme işlemi.)
+
+3. Doğrulama ve `PROMPTS.md`:
+   - `web/` içinde `innerHTML`, `outerHTML`, `document.write`, `eval(` olmadığını ve `web/config.js` dosyasının değişmediğini doğrula.
+   - `PROMPTS.md` sonuna güncel tarihle bu adımı ve gönderdiğim promptun birebir tam hâlini ekle.
+```
+
+#### Kullanılan Slash Command'lar
+- Bu fazda slash command kullanılmadı; doğrudan oturum üzerinden yalnızca `web/` ve `PROMPTS.md` güncellendi.
+
+#### Çıktı Özeti
+- **4 Adımlı Atlanabilir İlk Giriş Turu (`web/index.html`, `web/styles.css`, `web/app.js`, `web/i18n.js`):** Başarılı giriş sonrasında `localStorage.sca_tour_completed` yoksa otomatik başlayan; `Kayıtlarım`, `Yeni Kayıt`, `Otomatik Gizlilik` ve `Hızlı Araçlar` adımlarını masaüstünde hedef öğe vurgusuyla (`.tour-highlight`), mobilde temiz kart olarak sunan; `1 / 4` sayacı, `Geri`, `İleri / Bitir`, `Atla` ve `Escape` destekli onboarding turu eklendi. Alt bilgi ve SSS modalından **Turu Tekrar Göster** ile istenildiği zaman yeniden başlatılabilir.
+- **TR/EN Sıkça Sorulan Sorular (`SSS` / `FAQ`):** Alt bilgiye `Hakkında` / `İletişim` yanına `SSS` bağlantısı ve mevcut modal stiliyle uyumlu, saf HTML `<details>` / `<summary>` akordeonlu 6 gerçek soru-cevap eklendi.
+- **Doğrulama:** `web/` XSS kontrolü (`innerHTML`/`outerHTML`/`document.write`/`eval(`) **0 eşleşme**; `web/config.js`, backend, testler ve WinForms dosyalarının değişmediği doğrulandı.
+
+#### Manuel Müdahaleler / Düzeltmeler
+- Yok.

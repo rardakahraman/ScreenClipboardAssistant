@@ -524,9 +524,13 @@
       <div class="site-footer-inner">
         <span data-i18n="footerLeft">ScreenClipboardAssistant v3.0.0 · Gizlilik Kalkanı</span>
         <div class="footer-right">
+          <button id="openFaqBtn" type="button" class="footer-link" data-i18n="footerFaq">SSS</button>
+          <span class="footer-sep" aria-hidden="true">·</span>
           <button id="openAboutBtn" type="button" class="footer-link" data-i18n="footerAbout">Hakkında</button>
           <span class="footer-sep" aria-hidden="true">·</span>
           <button id="openContactBtn" type="button" class="footer-link" data-i18n="footerContact">İletişim</button>
+          <span id="restartTourSep" class="footer-sep hidden" aria-hidden="true">·</span>
+          <button id="restartTourFooterBtn" type="button" class="footer-link hidden" data-i18n="footerRestartTour">Turu Tekrar Göster</button>
           <span class="footer-sep footer-shortcut" aria-hidden="true">·</span>
           <span class="footer-shortcut">
             <span data-i18n="footerShortcutHint">Arama için</span>
@@ -583,9 +587,57 @@
         </a>
       </div>
 
+      <div id="infoModalFaqBody" class="modal-body stack-sm hidden">
+        <details class="faq-item" open>
+          <summary data-i18n="faqQ1">Verilerim ve hassas bilgilerim nasıl korunuyor?</summary>
+          <p class="muted-text" data-i18n="faqA1">Gizlilik Kalkanı; IBAN, TCKN, kredi kartı, API anahtarı, e-posta ve telefon numaralarını kaydedilmeden önce sunucuda otomatik olarak maskeler. Türkçe arayüzde [GİZLENDİ: ...], İngilizce arayüzde [REDACTED: ...] olarak gösterilir.</p>
+        </details>
+        <details class="faq-item">
+          <summary data-i18n="faqQ2">İlk açılışta veya girişte neden bazen 30–50 saniye bekliyorum?</summary>
+          <p class="muted-text" data-i18n="faqA2">Bulut API ücretsiz barındırma katmanında çalıştığı için uzun süre istek almadığında uyku moduna geçer. İlk istek sunucuyu uyandırır ve sonraki tüm işlemler anında yanıt verir.</p>
+        </details>
+        <details class="faq-item">
+          <summary data-i18n="faqQ3">Kayıtlarım otomatik olarak yapay zekâya gönderiliyor mu?</summary>
+          <p class="muted-text" data-i18n="faqA3">Hayır. Kayıtlarınız yalnızca Yeni Kayıt ekranında "Kaydederken yapay zekâ ile analiz et" seçeneğini açıkça işaretlediğinizde analiz edilir.</p>
+        </details>
+        <details class="faq-item">
+          <summary data-i18n="faqQ4">Windows masaüstü uygulamasıyla nasıl eşleştiririm?</summary>
+          <p class="muted-text" data-i18n="faqA4">WinForms masaüstü uygulamasında Ayarlar → Yapay Zekâ &amp; API → Bulut Hesabı bölümüne sunucu adresini ve hesap bilgilerinizi girip giriş yapın; ardından "Son Kaydı Buluta Gönder" butonuyla istediğiniz kayıtları manuel olarak aktarabilirsiniz.</p>
+        </details>
+        <details class="faq-item">
+          <summary data-i18n="faqQ5">Kendi sunucu adresimi kullanabilir miyim?</summary>
+          <p class="muted-text" data-i18n="faqA5">Evet. Giriş ekranındaki "Gelişmiş: Sunucu adresini değiştir" alanından veya giriş sonrası yan menüdeki "Sunucu Bağlantısı" bölümünden kendi API adresinizi tanımlayabilirsiniz.</p>
+        </details>
+        <details class="faq-item">
+          <summary data-i18n="faqQ6">Kayıtlarımı nasıl silebilirim?</summary>
+          <p class="muted-text" data-i18n="faqA6">Kayıtlarım listesinden ilgili kartın "Detayı Aç" düğmesine tıklayın ve açılan pencerenin sol altındaki "Kaydı Sil" düğmesiyle kaydı kalıcı olarak kaldırın.</p>
+        </details>
+        <div class="faq-tour-row">
+          <button id="restartTourFaqBtn" type="button" class="btn btn-secondary btn-sm" data-i18n="footerRestartTour">Turu Tekrar Göster</button>
+        </div>
+      </div>
+
       <div class="modal-footer">
         <span class="muted-text">© 2026–2027 Recep Arda KAHRAMAN</span>
         <button id="infoModalDoneBtn" type="button" class="btn btn-secondary btn-sm" data-i18n="closeBtn">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ONBOARDING TOUR OVERLAY -->
+  <div id="tourBackdrop" class="tour-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
+    <div class="tour-card">
+      <div class="tour-header">
+        <span id="tourStepCounter" class="badge badge-source">1 / 4</span>
+        <button id="tourSkipBtn" type="button" class="btn btn-ghost btn-xs" data-i18n="tourSkip">Atla</button>
+      </div>
+      <div class="tour-body">
+        <h3 id="tourTitle" class="tour-title"></h3>
+        <p id="tourDesc" class="muted-text"></p>
+      </div>
+      <div class="tour-footer">
+        <button id="tourBackBtn" type="button" class="btn btn-ghost btn-sm" data-i18n="tourBack">Geri</button>
+        <button id="tourNextBtn" type="button" class="btn btn-primary btn-sm" data-i18n="tourNext">İleri</button>
       </div>
     </div>
   </div>
@@ -644,6 +696,36 @@
             </button>
           </div>
           <pre id="modalAnalysisText" class="code-box"></pre>
+        </div>
+      </div>
+
+      <div id="infoModalFaqBody" class="modal-body stack-sm hidden">
+        <details class="faq-item" open>
+          <summary data-i18n="faqQ1">Verilerim ve hassas bilgilerim nasıl korunuyor?</summary>
+          <p class="muted-text" data-i18n="faqA1">Gizlilik Kalkanı; IBAN, TCKN, kredi kartı, API anahtarı, e-posta ve telefon numaralarını kaydedilmeden önce sunucuda otomatik olarak maskeler. Türkçe arayüzde [GİZLENDİ: ...], İngilizce arayüzde [REDACTED: ...] olarak gösterilir.</p>
+        </details>
+        <details class="faq-item">
+          <summary data-i18n="faqQ2">İlk açılışta veya girişte neden bazen 30–50 saniye bekliyorum?</summary>
+          <p class="muted-text" data-i18n="faqA2">Bulut API ücretsiz barındırma katmanında çalıştığı için uzun süre istek almadığında uyku moduna geçer. İlk istek sunucuyu uyandırır ve sonraki tüm işlemler anında yanıt verir.</p>
+        </details>
+        <details class="faq-item">
+          <summary data-i18n="faqQ3">Kayıtlarım otomatik olarak yapay zekâya gönderiliyor mu?</summary>
+          <p class="muted-text" data-i18n="faqA3">Hayır. Kayıtlarınız yalnızca Yeni Kayıt ekranında "Kaydederken yapay zekâ ile analiz et" seçeneğini açıkça işaretlediğinizde analiz edilir.</p>
+        </details>
+        <details class="faq-item">
+          <summary data-i18n="faqQ4">Windows masaüstü uygulamasıyla nasıl eşleştiririm?</summary>
+          <p class="muted-text" data-i18n="faqA4">WinForms masaüstü uygulamasında Ayarlar → Yapay Zekâ &amp; API → Bulut Hesabı bölümüne sunucu adresini ve hesap bilgilerinizi girip giriş yapın; ardından "Son Kaydı Buluta Gönder" butonuyla istediğiniz kayıtları manuel olarak aktarabilirsiniz.</p>
+        </details>
+        <details class="faq-item">
+          <summary data-i18n="faqQ5">Kendi sunucu adresimi kullanabilir miyim?</summary>
+          <p class="muted-text" data-i18n="faqA5">Evet. Giriş ekranındaki "Gelişmiş: Sunucu adresini değiştir" alanından veya giriş sonrası yan menüdeki "Sunucu Bağlantısı" bölümünden kendi API adresinizi tanımlayabilirsiniz.</p>
+        </details>
+        <details class="faq-item">
+          <summary data-i18n="faqQ6">Kayıtlarımı nasıl silebilirim?</summary>
+          <p class="muted-text" data-i18n="faqA6">Kayıtlarım listesinden ilgili kartın "Detayı Aç" düğmesine tıklayın ve açılan pencerenin sol altındaki "Kaydı Sil" düğmesiyle kaydı kalıcı olarak kaldırın.</p>
+        </details>
+        <div class="faq-tour-row">
+          <button id="restartTourFaqBtn" type="button" class="btn btn-secondary btn-sm" data-i18n="footerRestartTour">Turu Tekrar Göster</button>
         </div>
       </div>
 

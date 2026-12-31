@@ -9,7 +9,8 @@
     user: "sca_web_user",
     theme: "sca_web_theme",
     lang: "sca_web_lang",
-    apiUrlOverride: "sca_web_api_url_override"
+    apiUrlOverride: "sca_web_api_url_override",
+    tourCompleted: "sca_tour_completed"
   };
 
   const DEFAULT_API_URL =
@@ -33,7 +34,9 @@
     selectedImageBase64: null,
     selectedImageFileName: null,
     selectedImageContentType: null,
-    apiHealthState: "checking"
+    apiHealthState: "checking",
+    tourStepIndex: -1,
+    tourHighlightedEl: null
   };
 
   const els = {
@@ -158,14 +161,27 @@
     modalPromptText: document.getElementById("modalPromptText"),
     modalAnalysisText: document.getElementById("modalAnalysisText"),
 
+    openFaqBtn: document.getElementById("openFaqBtn"),
     openAboutBtn: document.getElementById("openAboutBtn"),
     openContactBtn: document.getElementById("openContactBtn"),
+    restartTourSep: document.getElementById("restartTourSep"),
+    restartTourFooterBtn: document.getElementById("restartTourFooterBtn"),
+    restartTourFaqBtn: document.getElementById("restartTourFaqBtn"),
     infoModalBackdrop: document.getElementById("infoModalBackdrop"),
     infoModalTitle: document.getElementById("infoModalTitle"),
     infoModalCloseBtn: document.getElementById("infoModalCloseBtn"),
     infoModalDoneBtn: document.getElementById("infoModalDoneBtn"),
     infoModalAboutBody: document.getElementById("infoModalAboutBody"),
-    infoModalContactBody: document.getElementById("infoModalContactBody")
+    infoModalContactBody: document.getElementById("infoModalContactBody"),
+    infoModalFaqBody: document.getElementById("infoModalFaqBody"),
+
+    tourBackdrop: document.getElementById("tourBackdrop"),
+    tourStepCounter: document.getElementById("tourStepCounter"),
+    tourSkipBtn: document.getElementById("tourSkipBtn"),
+    tourTitle: document.getElementById("tourTitle"),
+    tourDesc: document.getElementById("tourDesc"),
+    tourBackBtn: document.getElementById("tourBackBtn"),
+    tourNextBtn: document.getElementById("tourNextBtn")
   };
 
   function tr(key, vars) {
@@ -360,6 +376,9 @@
     if (state.activeModalDetail && !els.captureModalBackdrop.classList.contains("hidden")) {
       populateModalDetail(state.activeModalDetail);
     }
+    if (state.tourStepIndex >= 0 && els.tourBackdrop && !els.tourBackdrop.classList.contains("hidden")) {
+      renderTourStep();
+    }
   }
 
   function initTheme() {
@@ -450,6 +469,7 @@
     localStorage.removeItem(STORAGE_KEYS.token);
     localStorage.removeItem(STORAGE_KEYS.user);
     closeCaptureModal();
+    closeTour(false);
   }
 
   async function apiFetch(path, options = {}) {
@@ -548,6 +568,8 @@
     els.workspaceSection.classList.toggle("hidden", !signedIn);
     els.logoutBtn.classList.toggle("hidden", !signedIn);
     els.userChip.classList.toggle("hidden", !signedIn);
+    if (els.restartTourFooterBtn) els.restartTourFooterBtn.classList.toggle("hidden", !signedIn);
+    if (els.restartTourSep) els.restartTourSep.classList.toggle("hidden", !signedIn);
 
     if (signedIn) {
       updateUserChip();
@@ -556,6 +578,7 @@
         state.activeView = "captures";
       }
       switchView(state.activeView);
+      maybeStartFirstLoginTour();
     }
   }
 
@@ -974,11 +997,101 @@
     processSelectedImageFile(file);
   }
 
+  const TOUR_STEPS = [
+    {
+      titleKey: "tourStep1Title",
+      descKey: "tourStep1Desc",
+      selector: '.nav-btn[data-view="captures"]'
+    },
+    {
+      titleKey: "tourStep2Title",
+      descKey: "tourStep2Desc",
+      selector: '.nav-btn[data-view="new-capture"]'
+    },
+    {
+      titleKey: "tourStep3Title",
+      descKey: "tourStep3Desc",
+      selector: ".sidebar-summary-card"
+    },
+    {
+      titleKey: "tourStep4Title",
+      descKey: "tourStep4Desc",
+      selector: ".topbar-actions"
+    }
+  ];
+
+  function clearTourHighlight() {
+    if (state.tourHighlightedEl) {
+      state.tourHighlightedEl.classList.remove("tour-highlight");
+      state.tourHighlightedEl = null;
+    }
+  }
+
+  function renderTourStep() {
+    if (state.tourStepIndex < 0 || state.tourStepIndex >= TOUR_STEPS.length) return;
+    const step = TOUR_STEPS[state.tourStepIndex];
+
+    clearTourHighlight();
+    if (window.innerWidth >= 768 && step.selector) {
+      const target = document.querySelector(step.selector);
+      if (target && !target.classList.contains("hidden")) {
+        target.classList.add("tour-highlight");
+        state.tourHighlightedEl = target;
+        target.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+
+    els.tourStepCounter.textContent = `${state.tourStepIndex + 1} / ${TOUR_STEPS.length}`;
+    els.tourTitle.textContent = tr(step.titleKey);
+    els.tourDesc.textContent = tr(step.descKey);
+    els.tourBackBtn.disabled = state.tourStepIndex === 0;
+    els.tourNextBtn.textContent = state.tourStepIndex === TOUR_STEPS.length - 1
+      ? tr("tourFinish")
+      : tr("tourNext");
+  }
+
+  function startTour() {
+    if (!state.token || !state.user || els.workspaceSection.classList.contains("hidden")) {
+      localStorage.removeItem(STORAGE_KEYS.tourCompleted);
+      showToast(tr("tourSignInFirstHint"), "info");
+      return;
+    }
+    closeInfoModal();
+    closeCaptureModal();
+    state.tourStepIndex = 0;
+    els.tourBackdrop.classList.remove("hidden");
+    renderTourStep();
+  }
+
+  function closeTour(markCompleted = true) {
+    clearTourHighlight();
+    state.tourStepIndex = -1;
+    if (els.tourBackdrop) els.tourBackdrop.classList.add("hidden");
+    if (markCompleted) {
+      localStorage.setItem(STORAGE_KEYS.tourCompleted, "1");
+    }
+  }
+
+  function maybeStartFirstLoginTour() {
+    if (localStorage.getItem(STORAGE_KEYS.tourCompleted) === "1") return;
+    if (state.tourStepIndex >= 0) return;
+    window.setTimeout(() => {
+      if (state.token && state.user &&
+          !els.workspaceSection.classList.contains("hidden") &&
+          localStorage.getItem(STORAGE_KEYS.tourCompleted) !== "1") {
+        startTour();
+      }
+    }, 350);
+  }
+
   function openInfoModal(mode) {
     const isContact = mode === "contact";
-    els.infoModalTitle.textContent = tr(isContact ? "contactModalTitle" : "aboutModalTitle");
-    els.infoModalAboutBody.classList.toggle("hidden", isContact);
+    const isFaq = mode === "faq";
+    const titleKey = isFaq ? "faqModalTitle" : (isContact ? "contactModalTitle" : "aboutModalTitle");
+    els.infoModalTitle.textContent = tr(titleKey);
+    els.infoModalAboutBody.classList.toggle("hidden", isContact || isFaq);
     els.infoModalContactBody.classList.toggle("hidden", !isContact);
+    if (els.infoModalFaqBody) els.infoModalFaqBody.classList.toggle("hidden", !isFaq);
     els.infoModalBackdrop.classList.remove("hidden");
   }
 
@@ -1434,8 +1547,11 @@
       if (e.target === els.captureModalBackdrop) closeCaptureModal();
     });
 
+    if (els.openFaqBtn) els.openFaqBtn.addEventListener("click", () => openInfoModal("faq"));
     if (els.openAboutBtn) els.openAboutBtn.addEventListener("click", () => openInfoModal("about"));
     if (els.openContactBtn) els.openContactBtn.addEventListener("click", () => openInfoModal("contact"));
+    if (els.restartTourFooterBtn) els.restartTourFooterBtn.addEventListener("click", startTour);
+    if (els.restartTourFaqBtn) els.restartTourFaqBtn.addEventListener("click", startTour);
     if (els.infoModalCloseBtn) els.infoModalCloseBtn.addEventListener("click", closeInfoModal);
     if (els.infoModalDoneBtn) els.infoModalDoneBtn.addEventListener("click", closeInfoModal);
     if (els.infoModalBackdrop) {
@@ -1444,7 +1560,31 @@
       });
     }
 
+    if (els.tourSkipBtn) els.tourSkipBtn.addEventListener("click", () => closeTour(true));
+    if (els.tourBackBtn) {
+      els.tourBackBtn.addEventListener("click", () => {
+        if (state.tourStepIndex > 0) {
+          state.tourStepIndex -= 1;
+          renderTourStep();
+        }
+      });
+    }
+    if (els.tourNextBtn) {
+      els.tourNextBtn.addEventListener("click", () => {
+        if (state.tourStepIndex < TOUR_STEPS.length - 1) {
+          state.tourStepIndex += 1;
+          renderTourStep();
+        } else {
+          closeTour(true);
+        }
+      });
+    }
+
     document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && els.tourBackdrop && !els.tourBackdrop.classList.contains("hidden")) {
+        closeTour(true);
+        return;
+      }
       if (e.key === "Escape" && els.infoModalBackdrop && !els.infoModalBackdrop.classList.contains("hidden")) {
         closeInfoModal();
         return;
