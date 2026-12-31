@@ -1,6 +1,7 @@
 bin/
 obj/
 .vs/
+node_modules/
 publish/
 *.user
 *.suo
@@ -8,10 +9,14 @@ publish/
 *.appx
 *.pfx
 *.cer
-.antigravity/
+*.db
+*.sqlite
+*.sqlite3
 settings.json
 history.json
 mcp_config.json
+appsettings.Local.json
+appsettings.*.local.json
 .env
 *.env
 *.bak
