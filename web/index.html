@@ -16,6 +16,7 @@
   <!-- Subtle desktop-only background texture & snipping-inspired frame guides -->
   <div class="bg-atmosphere" aria-hidden="true">
     <div class="bg-dot-grid"></div>
+    <div class="bg-dot-spotlight"></div>
     <div class="bg-edge-glow bg-edge-glow-left"></div>
     <div class="bg-edge-glow bg-edge-glow-right"></div>
     <div class="bg-frame-guides">
@@ -24,6 +25,8 @@
       <span class="guide-corner guide-bl"></span>
       <span class="guide-corner guide-br"></span>
     </div>
+    <div id="cursorGlowTrail" class="cursor-glow cursor-glow-trail"></div>
+    <div id="cursorGlowPrimary" class="cursor-glow cursor-glow-primary"></div>
   </div>
   <div class="ambient-glow" aria-hidden="true"></div>
 
@@ -220,12 +223,13 @@
               <div class="filter-grid">
                 <div class="field">
                   <label for="captureSearchInput" data-i18n="searchLabel">Ara</label>
-                  <div class="input-with-icon">
+                  <div class="input-with-icon input-with-kbd">
                     <svg class="icon input-icon" viewBox="0 0 24 24" aria-hidden="true">
                       <circle cx="11" cy="11" r="7"></circle>
                       <line x1="20" y1="20" x2="16.65" y2="16.65"></line>
                     </svg>
                     <input id="captureSearchInput" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="Başlık, OCR metni veya analiz...">
+                    <kbd class="search-kbd" aria-hidden="true">/</kbd>
                   </div>
                 </div>
                 <div class="field">
@@ -453,7 +457,20 @@
         </div>
       </div>
     </main>
+
+    <footer class="site-footer">
+      <div class="site-footer-inner">
+        <span data-i18n="footerLeft">ScreenClipboardAssistant v3.0.0 · Gizlilik Kalkanı</span>
+        <span class="footer-shortcut">
+          <span data-i18n="footerShortcutHint">Arama için</span>
+          <kbd class="inline-kbd">/</kbd>
+        </span>
+      </div>
+    </footer>
   </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer" class="toast-container" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <!-- CAPTURE DETAIL MODAL -->
   <div id="captureModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">

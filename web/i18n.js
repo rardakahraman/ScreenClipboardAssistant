@@ -67,6 +67,10 @@
       badgeImages: "{count} Görsel",
       noTextPreview: "Metin önizlemesi yok.",
       openDetail: "Detayı Aç",
+      quickCopyTitle: "Metni Kopyala",
+      toastCopied: "Metin panoya kopyalandı.",
+      footerLeft: "ScreenClipboardAssistant v3.0.0 · Gizlilik Kalkanı",
+      footerShortcutHint: "Arama için",
 
       newCaptureTitleHeading: "Yeni Bulut Kaydı Oluştur",
       newCapturePrivacyNote: "Girilen OCR metni ve prompt, sunucu tarafındaki PrivacyGuard tarafından TCKN, IBAN, kredi kartı, API anahtarı ve iletişim bilgilerine karşı otomatik olarak maskelenir.",
@@ -236,6 +240,10 @@
       badgeImages: "{count} Image(s)",
       noTextPreview: "No text preview available.",
       openDetail: "Open Details",
+      quickCopyTitle: "Copy Text",
+      toastCopied: "Text copied to clipboard.",
+      footerLeft: "ScreenClipboardAssistant v3.0.0 · Privacy Shield",
+      footerShortcutHint: "Press to search",
 
       newCaptureTitleHeading: "Create New Cloud Capture",
       newCapturePrivacyNote: "Submitted OCR text and prompts are automatically redacted by server-side PrivacyGuard for national IDs, IBANs, credit cards, API keys, and contact details.",

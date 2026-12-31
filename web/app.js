@@ -49,6 +49,9 @@
     logoutBtn: document.getElementById("logoutBtn"),
     userChip: document.getElementById("userChip"),
     globalAlert: document.getElementById("globalAlert"),
+    toastContainer: document.getElementById("toastContainer"),
+    cursorGlowPrimary: document.getElementById("cursorGlowPrimary"),
+    cursorGlowTrail: document.getElementById("cursorGlowTrail"),
 
     sidebarTotalCaptures: document.getElementById("sidebarTotalCaptures"),
     sidebarAiCaptures: document.getElementById("sidebarAiCaptures"),
@@ -239,7 +242,7 @@
     if (!trimmed) {
       localStorage.removeItem(STORAGE_KEYS.apiUrlOverride);
       syncApiUrlInputs();
-      showAlert(tr("msgDefaultUrlRestored"), "info");
+      showToast(tr("msgDefaultUrlRestored"), "info");
       probeApiHealthSilently();
       return;
     }
@@ -249,7 +252,7 @@
     }
     localStorage.setItem(STORAGE_KEYS.apiUrlOverride, trimmed);
     syncApiUrlInputs();
-    showAlert(tr("msgApiUrlUpdated", { url: trimmed }), "success");
+    showToast(tr("msgApiUrlUpdated", { url: trimmed }), "success");
     probeApiHealthSilently();
   }
 
@@ -375,6 +378,36 @@
   function clearAlert() {
     els.globalAlert.classList.add("hidden");
     els.globalAlert.textContent = "";
+  }
+
+  function showToast(message, kind = "info") {
+    if (!els.toastContainer || !message) return;
+
+    const toast = document.createElement("div");
+    toast.className = `toast ${kind}`;
+
+    const iconPaths = kind === "success"
+      ? ["M20 6L9 17l-5-5"]
+      : (kind === "error"
+        ? ["M18 6L6 18", "M6 6l12 12"]
+        : ["M12 16v-4", "M12 8h.01", "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z"]);
+    toast.appendChild(createSvgIcon(iconPaths));
+
+    const textEl = document.createElement("span");
+    textEl.textContent = message;
+    toast.appendChild(textEl);
+
+    els.toastContainer.appendChild(toast);
+    requestAnimationFrame(() => {
+      toast.classList.add("visible");
+    });
+
+    setTimeout(() => {
+      toast.classList.remove("visible");
+      setTimeout(() => {
+        toast.remove();
+      }, 220);
+    }, 2500);
   }
 
   function isAdmin() {
@@ -636,10 +669,11 @@
     els.capturesEmpty.classList.toggle("hidden", items.length > 0);
     els.capturesPagination.classList.toggle("hidden", items.length === 0);
 
-    items.forEach((item) => {
+    items.forEach((item, index) => {
       const display = window.SCA_I18N.translateBuiltInCapture(item, state.lang);
       const card = document.createElement("article");
-      card.className = "item-card";
+      card.className = "item-card animate-in";
+      card.style.animationDelay = `${Math.min(index * 35, 280)}ms`;
 
       const title = document.createElement("h3");
       title.className = "item-title";
@@ -669,7 +703,8 @@
 
       const preview = document.createElement("p");
       preview.className = "item-preview";
-      renderRedactedText(preview, (display && display.ocrPreview) || tr("noTextPreview"));
+      const previewText = (display && display.ocrPreview) || "";
+      renderRedactedText(preview, previewText || tr("noTextPreview"));
 
       const footer = document.createElement("div");
       footer.className = "row-between";
@@ -677,6 +712,21 @@
       const dateEl = document.createElement("span");
       dateEl.className = "muted-text";
       dateEl.textContent = formatDate(item.createdAt);
+
+      const actionWrap = document.createElement("div");
+      actionWrap.className = "card-actions";
+
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "btn btn-ghost btn-icon";
+      copyBtn.title = tr("quickCopyTitle");
+      copyBtn.setAttribute("aria-label", tr("quickCopyTitle"));
+      copyBtn.disabled = !previewText;
+      copyBtn.appendChild(createSvgIcon([
+        "M9 9h11a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V11a2 2 0 0 1 2-2z",
+        "M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
+      ]));
+      copyBtn.addEventListener("click", () => quickCopyCardText(previewText, copyBtn));
 
       const detailBtn = document.createElement("button");
       detailBtn.type = "button";
@@ -690,8 +740,11 @@
       detailBtn.appendChild(detailLabel);
       detailBtn.addEventListener("click", () => openCaptureModal(item.id));
 
+      actionWrap.appendChild(copyBtn);
+      actionWrap.appendChild(detailBtn);
+
       footer.appendChild(dateEl);
-      footer.appendChild(detailBtn);
+      footer.appendChild(actionWrap);
 
       card.appendChild(title);
       card.appendChild(badges);
@@ -802,10 +855,30 @@
     }
   }
 
+  async function quickCopyCardText(text, btn) {
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      btn.textContent = "";
+      btn.appendChild(createSvgIcon(["M20 6L9 17l-5-5"]));
+      showToast(tr("toastCopied"), "success");
+      setTimeout(() => {
+        btn.textContent = "";
+        btn.appendChild(createSvgIcon([
+          "M9 9h11a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V11a2 2 0 0 1 2-2z",
+          "M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
+        ]));
+      }, 1500);
+    } catch {
+      showToast(tr("errCopyFailed"), "error");
+    }
+  }
+
   async function copyTextWithFeedback(text, btn) {
     if (!text) return;
     try {
       await navigator.clipboard.writeText(text);
+      showToast(tr("toastCopied"), "success");
       const labelSpan = btn.querySelector("span");
       if (labelSpan) {
         labelSpan.textContent = tr("copiedBtn");
@@ -814,7 +887,7 @@
         }, 1600);
       }
     } catch {
-      showAlert(tr("errCopyFailed"), "error");
+      showToast(tr("errCopyFailed"), "error");
     }
   }
 
@@ -828,7 +901,7 @@
         method: "DELETE"
       });
       closeCaptureModal();
-      showAlert(tr("msgCaptureDeleted"), "success");
+      showToast(tr("msgCaptureDeleted"), "success");
       await loadCaptures();
     } catch (err) {
       showAlert(err.message, "error");
@@ -921,7 +994,7 @@
         els.newCaptureAnalysisWrap.classList.add("hidden");
       }
 
-      showAlert(tr("msgCaptureCreated"), "success");
+      showToast(tr("msgCaptureCreated"), "success");
     } catch (err) {
       showAlert(err.message, "error");
     } finally {
@@ -1058,7 +1131,7 @@
         json: { title, promptText }
       });
       els.personalTemplateForm.reset();
-      showAlert(tr("msgPersonalTemplateAdded"), "success");
+      showToast(tr("msgPersonalTemplateAdded"), "success");
       await loadTemplates();
     } catch (err) {
       showAlert(err.message, "error");
@@ -1071,7 +1144,7 @@
     if (!window.confirm(tr("confirmDeletePersonalTemplate"))) return;
     try {
       await apiFetch(`/api/v1/prompt-templates/${encodeURIComponent(id)}`, { method: "DELETE" });
-      showAlert(tr("msgPersonalTemplateDeleted"), "success");
+      showToast(tr("msgPersonalTemplateDeleted"), "success");
       await loadTemplates();
     } catch (err) {
       showAlert(err.message, "error");
@@ -1173,7 +1246,7 @@
         json: { title, promptText }
       });
       els.globalTemplateForm.reset();
-      showAlert(tr("msgGlobalTemplateAdded"), "success");
+      showToast(tr("msgGlobalTemplateAdded"), "success");
       await loadAdminPanel();
       await loadTemplates(true);
     } catch (err) {
@@ -1187,7 +1260,7 @@
     if (!window.confirm(tr("confirmDeleteGlobalTemplate"))) return;
     try {
       await apiFetch(`/api/v1/admin/prompt-templates/${encodeURIComponent(id)}`, { method: "DELETE" });
-      showAlert(tr("msgGlobalTemplateDeleted"), "success");
+      showToast(tr("msgGlobalTemplateDeleted"), "success");
       await loadAdminPanel();
       await loadTemplates(true);
     } catch (err) {
@@ -1298,7 +1371,122 @@
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && !els.captureModalBackdrop.classList.contains("hidden")) {
         closeCaptureModal();
+        return;
       }
+
+      const activeEl = document.activeElement;
+      const isEditable = activeEl && (
+        activeEl.tagName === "INPUT" ||
+        activeEl.tagName === "TEXTAREA" ||
+        activeEl.tagName === "SELECT" ||
+        activeEl.isContentEditable
+      );
+
+      if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !isEditable) {
+        if (!els.workspaceSection.classList.contains("hidden") &&
+            els.captureModalBackdrop.classList.contains("hidden")) {
+          e.preventDefault();
+          if (state.activeView !== "captures") {
+            switchView("captures");
+          }
+          els.captureSearchInput.focus();
+          els.captureSearchInput.select();
+        }
+      } else if (e.key === "Escape" && activeEl === els.captureSearchInput) {
+        if (els.captureSearchInput.value) {
+          els.captureSearchInput.value = "";
+          state.capturesPage = 1;
+          loadCaptures();
+        } else {
+          els.captureSearchInput.blur();
+        }
+      }
+    });
+  }
+
+  function initCursorEffects() {
+    const fineHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!fineHover || reducedMotion) return;
+
+    const root = document.documentElement;
+    const primaryEl = els.cursorGlowPrimary;
+    const trailEl = els.cursorGlowTrail;
+    if (!primaryEl || !trailEl) return;
+
+    let targetX = -400;
+    let targetY = -400;
+    let primaryX = -400;
+    let primaryY = -400;
+    let trailX = -400;
+    let trailY = -400;
+    let rafId = 0;
+    let idleTimer = 0;
+    let initialized = false;
+
+    const REVEAL_SELECTOR = ".item-card, .sidebar-summary-card, .sidebar-api-card, .stat-card";
+
+    function tick() {
+      rafId = 0;
+      primaryX += (targetX - primaryX) * 0.28;
+      primaryY += (targetY - primaryY) * 0.28;
+      trailX += (targetX - trailX) * 0.12;
+      trailY += (targetY - trailY) * 0.12;
+
+      root.style.setProperty("--mx", `${primaryX.toFixed(1)}px`);
+      root.style.setProperty("--my", `${primaryY.toFixed(1)}px`);
+      primaryEl.style.transform = `translate3d(${primaryX.toFixed(1)}px, ${primaryY.toFixed(1)}px, 0)`;
+      trailEl.style.transform = `translate3d(${trailX.toFixed(1)}px, ${trailY.toFixed(1)}px, 0)`;
+
+      const dist = Math.hypot(targetX - trailX, targetY - trailY);
+      if (dist > 0.6) {
+        rafId = requestAnimationFrame(tick);
+      }
+    }
+
+    function scheduleTick() {
+      if (!rafId) {
+        rafId = requestAnimationFrame(tick);
+      }
+    }
+
+    document.addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse" && e.pointerType !== "pen") return;
+
+      targetX = e.clientX;
+      targetY = e.clientY;
+
+      if (!initialized) {
+        primaryX = targetX;
+        primaryY = targetY;
+        trailX = targetX;
+        trailY = targetY;
+        initialized = true;
+      }
+
+      root.classList.add("cursor-active", "cursor-moving");
+      clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(() => {
+        root.classList.remove("cursor-moving");
+      }, 280);
+
+      // Fluent Reveal relative cursor coordinates on hovered cards
+      const card = e.target && e.target.closest ? e.target.closest(REVEAL_SELECTOR) : null;
+      if (card) {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty("--cx", `${(e.clientX - rect.left).toFixed(1)}px`);
+        card.style.setProperty("--cy", `${(e.clientY - rect.top).toFixed(1)}px`);
+      }
+
+      scheduleTick();
+    }, { passive: true });
+
+    document.addEventListener("pointerleave", () => {
+      root.classList.remove("cursor-active", "cursor-moving");
+    });
+
+    window.addEventListener("blur", () => {
+      root.classList.remove("cursor-active", "cursor-moving");
     });
   }
 
@@ -1307,6 +1495,7 @@
     applyLanguage(state.lang);
     syncApiUrlInputs();
     bindEvents();
+    initCursorEffects();
     probeApiHealthSilently();
 
     if (state.token) {

@@ -383,3 +383,56 @@ Yapılacaklar:
 #### Manuel Müdahaleler / Düzeltmeler
 - Faz 3C sırasında canlı seed verisi incelenirken yakalanan `PrivacyGuardService` içindeki iki gerçek regex sınır hatası (cümle ortasında IBAN greedy eşleşmesi ve cümle sonu noktalı e-posta negatif lookahead hatası) düzeltilip birim ve entegrasyon testleriyle sabitlendi; Faz 3D'de yeni Türkçe başlangıç kayıtlarının tamamı da bu koruma ve idempotent seed dönüşüm testi altında doğrulandı.
 - `web/styles.css` içinde genel `input[type="search"]` kuralının `.input-with-icon input` sol dolgusunu ezdiği tespit edilerek kural sırası ve özgüllüğü düzeltildi.
+
+---
+
+### 2027-01-01 — Faz 3E — İmleç Işıltısı, Mikro-Etkileşimler ve Web UI Cilası
+
+#### Kritik Promptlar
+```text
+ScreenClipboardAssistant v3.0.0 için Faz 3E (Web arayüzüne masaüstü uygulamasıyla uyumlu imleç ışıltısı/iz efekti, mikro-etkileşimler ve küçük görsel cilalar) değişikliklerini .agents/rules/ kurallarına uyarak doğrudan uygula.
+
+ÖNEMLİ — ARA ONAY İÇİN DURMA VE /teamwork BAŞLATMA:
+Doğrudan uygula ve sonucu raporla (yalnızca terminal komutları için standart izin isteyebilirsin).
+
+Kritik Sınırlar:
+- YALNIZCA `web/` klasörü ve `PROMPTS.md` güncellenecek; backend (`src/`), testler (`tests/`), WinForms (`ScreenClipboardAssistant.csproj`, `UI/`, `Forms/`) ve `web/config.js` dosyalarına DOKUNMA.
+- `web/` klasörü sıfır build aracı, sıfır `node_modules` ve harici CDN olmadan saf HTML5/CSS3/ES6 kalacak.
+- `web/` içinde `innerHTML`, `outerHTML`, `document.write` veya `eval(` KULLANMA; tüm dinamik içerikleri ve toast/SVG öğelerini güvenli DOM düğümleriyle ve `textContent` ile oluştur.
+
+Yapılacaklar:
+
+1. Masaüstü Uygulamasıyla Uyumlu İmleç Işıltısı ve İz Efekti (`web/styles.css`, `web/app.js`, `web/index.html`):
+   - Önce `UI/` veya `Forms/` altındaki WinForms kodlarına kısaca göz atıp masaüstü uygulamasındaki imleç ışıltısı/glow efektinin renk tonunu ve yumuşaklığını referans al (kodları değiştirme).
+   - Yalnızca fare/ince işaretçi destekleyen cihazlarda (`@media (hover: hover) and (pointer: fine)`) ve `prefers-reduced-motion: no-preference` koşulunda çalışan, `pointer-events: none` ve `aria-hidden="true"` üç uyumlu katman ekle:
+     a. **Arka plan ışıltısı (spotlight):** İmleç hareket ettikçe `--mx` ve `--my` CSS değişkenlerini `requestAnimationFrame` (veya hafif `lerp` yumuşatması) ile güncelleyerek saf siyah arka plandaki nokta ızgarasını imlecin çevresinde çok hafif ve akıcı biçimde aydınlat (koyu temada çok soluk mavi/indigo, açık temada çok hafif gölge/mavi; abartılı neon yapma).
+     b. **Yumuşak imleç izi (trail):** İmleç hızla hareket ettiğinde arkasından çok ince, hafifçe gecikerek takip eden ve durduğunda/pencereden çıkınca yumuşakça sönen minimal bir ışıltı halesi ekle (ağır DOM üretme; en fazla sabit 1–2 `transform: translate3d(...)` katmanı veya hafif bir `<canvas>` ile 60fps koru).
+     c. **Kart kenarı parlaması (Fluent Reveal):** Kayıt kartları, şablon kartları ve yan menü kutularının üzerine gelindiğinde, o kartın içindeki göreceli imleç konumuna (`--cx`, `--cy`) göre kenarlıkta ve yüzeyde çok zarif bir ışık yansıması oluşsun.
+
+2. Mikro-Etkileşimler ve Kullanılabilirlik (`web/index.html`, `web/styles.css`, `web/app.js`, `web/i18n.js`):
+   - **Hızlı Kopyala butonu:** Her kayıt kartında `Detayı Aç` butonunun yanına küçük, yalnızca ikonlu (tooltip/`aria-label` destekli) bir "Metni Kopyala" butonu ekle; tıklandığında `navigator.clipboard.writeText` ile kartın maskeli OCR metnini kopyalasın.
+   - **Toast bildirimi:** Sağ altta (mobilde alt ortada) kopyalama, kayıt ekleme, silme ve ayar güncelleme işlemlerinde yumuşakça belirip `2.5s` sonra kaybolan, `role="status"` ve `aria-live="polite"` destekli minimalist bir toast sistemi ekle (`web/i18n.js` içinde TR/EN metinleriyle).
+   - **Klavye kısayolu (`/`):** Arama kutusunun sağ içine küçük, soluk bir `/` tuş ipucu (`<kbd>`) yerleştir. Kullanıcı bir `<input>` veya `<textarea>` içinde değilken `/` tuşuna basarsa arama kutusuna odaklansın; arama kutusundayken `Escape` basarsa odak çıksın/temizlensin.
+   - **Sakin animasyonlar:** `API Çevrimiçi` yeşil noktasına yavaş bir pulse halkası; kart listesi ve görünüm geçişlerine hafif `fade-up` (kart başına `30–40ms` kademeli gecikme); `[REDACTED: ...]` etiketlerine ince hover vurgusu ekle.
+
+3. Küçük Görsel Cilalar (`web/styles.css`, `web/index.html`, `web/i18n.js`):
+   - Sol yan menüdeki `API Bağlantı Ayarı` (`<details>`) kutusunun üst kısmında görünen fazladan boşluk/üst çizgiyi temizle; kutu dikeyde dengeli ve diğer yan menü kartlarıyla uyumlu dursun.
+   - Çalışma alanının en altına (`min-height` ile alt kenara oturan, kayıt çoksa doğal olarak aşağı itilen) çok sade, tek satırlık bir alt bilgi (footer) ekle (TR/EN destekli; ör. solda `ScreenClipboardAssistant v3.0.0 · Gizlilik Kalkanı`, sağda `Arama için /`).
+   - Tüm yeni öğelerin hem koyu hem açık temada, hem de `375px–390px` mobil ekranlarda sıfır yatay taşmayla temiz göründüğünü doğrula.
+
+4. Doğrulama ve `PROMPTS.md`:
+   - `web/` içinde `innerHTML`, `outerHTML`, `document.write`, `eval(` olmadığını ve `web/config.js` dosyasının değişmediğini doğrula.
+   - `PROMPTS.md` sonuna `2027-01-01` tarihiyle "Faz 3E — İmleç Işıltısı, Mikro-Etkileşimler ve Web UI Cilası" kaydını, gönderdiğim bu promptun birebir tam hâliyle ekle (özetleme).
+```
+
+#### Kullanılan Slash Command'lar
+- Bu fazda slash command kullanılmadı; doğrudan oturum üzerinden yalnızca `web/` ve `PROMPTS.md` güncellendi.
+
+#### Çıktı Özeti
+- **Masaüstü Uyumlu İmleç Işıltısı, İz ve Fluent Reveal:** `UI/CursorTrailManager.cs` içindeki `#3B82F6` / `#2563EB` renk tonu ve düşük opaklık (`<= 0.11`) referans alınarak yalnızca `@media (hover: hover) and (pointer: fine)` + `prefers-reduced-motion: no-preference` altında çalışan nokta ızgarası spotlight (`--mx`, `--my`), 2 sabit `translate3d` katmanlı `lerp` imleç izi (durunca ~280ms sonra sönüp `rAF` durdurur) ve kartlarda göreceli (`--cx`, `--cy`) Fluent Reveal kenar/yüzey parlaması eklendi.
+- **Mikro-Etkileşimler:** Her kayıt kartında ikonlu **Hızlı Kopyala** butonu, sağ altta (mobilde alt ortada) `2.5s` ömürlü `role="status"` / `aria-live="polite"` toast bildirim sistemi, arama kutusunda `/` klavye kısayolu + `Escape` temizleme/çıkış, `API Çevrimiçi` yeşil noktasında sakin pulse halkası, kartlarda kademeli `fade-up` (`35ms`) ve `[REDACTED: ...]` hover vurgusu eklendi.
+- **Görsel Cilalar:** Sol yan menüdeki `API Bağlantı Ayarı` (`<details>`) üst çizgi/boşluk hizası düzeltildi ve çalışma alanı altına TR/EN destekli tek satırlık sade footer eklendi.
+- **Doğrulama:** `web/` içinde `innerHTML`/`outerHTML`/`document.write`/`eval(` **0 eşleşme**; `web/config.js`, backend, testler ve WinForms dosyalarının değişmediği `git status -s` ile doğrulandı.
+
+#### Manuel Müdahaleler / Düzeltmeler
+- `web/styles.css` içinde `.api-override-box` genel kuralının `.sidebar-api-details` üst çizgisini ezmesi daha özgül `.sidebar-api-card .api-override-box.sidebar-api-details` seçicisiyle giderildi.
