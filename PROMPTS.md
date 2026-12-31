@@ -629,3 +629,31 @@ Yapılacaklar:
 
 #### Manuel Müdahaleler / Düzeltmeler
 - Yok.
+
+---
+
+### 2027-01-01 — Faz 3J — Sayfalama Çubuğu Görünürlük ve Hizalama Düzeltmesi
+
+#### Kritik Promptlar
+```text
+ScreenClipboardAssistant v3.0.0 web arayüzündeki (`web/`) sayfalama (pagination) çubuğunun yerleşimini ve görünürlüğünü düzelt.
+Kritik Sınırlar:
+- YALNIZCA `web/styles.css`, `web/app.js` ve `PROMPTS.md` güncellenecek; `web/config.js`, backend ve WinForms dosyalarına DOKUNMA.
+- `innerHTML`, `outerHTML`, `document.write` veya `eval(` KULLANMA.
+
+Yapılacaklar:
+1. Tek sayfa varsa gizle (`web/app.js`): `totalPages <= 1` olduğunda sayfalama çubuğunu (`hidden` / `display: none`) tamamen gizle (zaten sol menüdeki Hızlı Özet kartında toplam kayıt sayısı görünüyor).
+2. Çoklu sayfada hizalama (`web/styles.css`): `totalPages > 1` olduğunda çubuğu ortada havada bırakmak yerine ana içerik alanının altına (`margin-top: auto; padding-top: 1.5rem;`) yasla ve `display: flex; justify-content: space-between; align-items: center;` ile solda `Sayfa X / Y (Toplam N)` bilgisini, sağda `Önceki` ve `Sonraki` butonlarını sade, ince kenarlıklı (üstten hafif ayırıcı çizgili veya sade) bir satır olarak hizala. Mobilde (`< 640px`) dengeli biçimde alt alta veya ortalı dursun.
+3. `PROMPTS.md` sonuna güncel tarihle bu adımı ve promptun birebir tam hâlini ekle.
+```
+
+#### Kullanılan Slash Command'lar
+- Bu fazda slash command kullanılmadı; doğrudan oturum üzerinden yalnızca `web/styles.css`, `web/app.js` ve `PROMPTS.md` güncellendi.
+
+#### Çıktı Özeti
+- `web/app.js`: `renderCaptures` içinde `totalPages <= 1` olduğunda `#capturesPagination` çubuğu gizlenecek şekilde güncellendi.
+- `web/styles.css`: Çoklu sayfada çubuk `margin-top: auto; padding-top: 1.5rem; border-top: 1px solid var(--border);` ile içerik alanının altına yaslandı; CSS flex `order` ile solda `Sayfa X / Y (Toplam N)`, sağda `Önceki` / `Sonraki` butonları hizalandı; `< 640px` mobilde ortalı/dengeli düzen eklendi.
+- Doğrulama: `web/` XSS kontrolü **0 eşleşme**; yalnızca `web/styles.css`, `web/app.js` ve `PROMPTS.md` değişti.
+
+#### Manuel Müdahaleler / Düzeltmeler
+- Yok.

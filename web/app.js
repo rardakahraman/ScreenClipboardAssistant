@@ -714,7 +714,7 @@
     state.capturesTotalPages = Math.max(1, paged ? paged.totalPages : 1);
 
     els.capturesEmpty.classList.toggle("hidden", items.length > 0);
-    els.capturesPagination.classList.toggle("hidden", items.length === 0);
+    els.capturesPagination.classList.toggle("hidden", items.length === 0 || state.capturesTotalPages <= 1);
 
     items.forEach((item, index) => {
       const display = window.SCA_I18N.translateBuiltInCapture(item, state.lang);
