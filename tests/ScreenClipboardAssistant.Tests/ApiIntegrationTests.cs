@@ -93,12 +93,12 @@ public sealed class ApiIntegrationTests
     }
 
     [Fact]
-    public async Task DatabaseSeeder_MigratesLegacyEnglishTemplatesAndRedactsUnmaskedVendorSampleIdempotently()
+    public async Task DatabaseSeeder_MigratesLegacyEnglishTemplatesAndSamplesIdempotentlyWithRedaction()
     {
         await using var factory = new TestApiFactory();
         using var client = factory.CreateClient();
 
-        // Simulate legacy production DB state (old English template titles + unmasked Vendor Payment Summary)
+        // Simulate legacy production DB state (old English template titles + old English sample captures with unmasked IBAN/email)
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<ScreenClipboardAssistant.Infrastructure.Persistence.AppDbContext>();
@@ -109,14 +109,18 @@ public sealed class ApiIntegrationTests
             globals[1].Title = "Extract Structured Table";
             globals[2].Title = "Explain Error or Code Snippet";
 
-            var vendor = db.CaptureRecords.First(c => c.Title == "Vendor Payment Summary");
-            vendor.RedactedOcrText = "Transfer reference TR330006100519786457841326 for cloud hosting renewal — contact ops@example.org.";
+            var samples = db.CaptureRecords.OrderBy(c => c.CreatedAt).ToList();
+            Assert.Equal(3, samples.Count);
+            samples[0].Title = "Sprint Planning Action Items";
+            samples[1].Title = "API Configuration Diagnostic";
+            samples[2].Title = "Vendor Payment Summary";
+            samples[2].RedactedOcrText = "Transfer reference TR330006100519786457841326 for cloud hosting renewal — contact ops@example.org.";
             await db.SaveChangesAsync();
 
             await DatabaseSeeder.SeedAsync(scope.ServiceProvider);
         }
 
-        // Verify no duplicates were created, titles are Turkish, and Vendor Payment Summary is masked
+        // Verify no duplicates were created, templates & sample captures are Turkish, and sensitive values are masked
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<ScreenClipboardAssistant.Infrastructure.Persistence.AppDbContext>();
@@ -126,7 +130,12 @@ public sealed class ApiIntegrationTests
             Assert.Contains("Yapılandırılmış Tablo Çıkar", globals);
             Assert.Contains("Hata veya Kod Parçacığını Açıkla", globals);
 
-            var vendor = db.CaptureRecords.First(c => c.Title == "Vendor Payment Summary");
+            var captures = db.CaptureRecords.ToList();
+            Assert.Equal(3, captures.Count);
+            Assert.Contains(captures, c => c.Title == "Sprint Planlama Aksiyon Maddeleri");
+            Assert.Contains(captures, c => c.Title == "API Yapılandırma Tanılaması");
+
+            var vendor = captures.First(c => c.Title == "Tedarikçi Ödeme Özeti");
             Assert.NotNull(vendor.RedactedOcrText);
             Assert.DoesNotContain("TR330006100519786457841326", vendor.RedactedOcrText);
             Assert.DoesNotContain("ops@example.org", vendor.RedactedOcrText);

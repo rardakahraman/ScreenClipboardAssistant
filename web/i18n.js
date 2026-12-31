@@ -12,6 +12,15 @@
       apiOnline: "API Çevrimiçi",
       apiOffline: "API Erişilemez",
 
+      roleAdmin: "Yönetici",
+      roleUser: "Kullanıcı",
+
+      sidebarSummaryTitle: "Hızlı Özet",
+      sidebarStatTotal: "Toplam Kayıt",
+      sidebarStatAi: "AI Analizli",
+      sidebarStatRedacted: "Maskeli Etiket",
+      sidebarStatView: "Aktif Görünüm",
+
       tabLogin: "Giriş Yap",
       tabRegister: "Kayıt Ol",
       emailLabel: "E-posta",
@@ -39,13 +48,13 @@
       searchPlaceholder: "Başlık, OCR metni veya analiz...",
       sourceFilterLabel: "Kaynak Türü",
       sourceAll: "Tümü",
-      sourceScreenSnip: "Ekran Kesiti (ScreenSnip)",
-      sourceClipboardText: "Pano Metni (ClipboardText)",
-      sourceClipboardImage: "Pano Görseli (ClipboardImage)",
-      sourceFileText: "Metin Dosyası (FileText)",
-      sourceFileImage: "Görsel Dosyası (FileImage)",
-      sourceFilePdf: "PDF Dosyası (FilePdf)",
-      sourceApiUpload: "API Yüklemesi (ApiUpload)",
+      sourceScreenSnip: "Ekran Kesiti",
+      sourceClipboardText: "Pano Metni",
+      sourceClipboardImage: "Pano Görseli",
+      sourceFileText: "Dosya Metni",
+      sourceFileImage: "Görsel Dosyası",
+      sourceFilePdf: "PDF Dosyası",
+      sourceApiUpload: "API Yüklemesi",
       filterBtn: "Filtrele",
       refreshBtn: "Yenile",
       capturesEmptyTitle: "Eşleşen kayıt bulunamadı",
@@ -172,6 +181,15 @@
       apiOnline: "API Online",
       apiOffline: "API Unreachable",
 
+      roleAdmin: "Admin",
+      roleUser: "User",
+
+      sidebarSummaryTitle: "Quick Overview",
+      sidebarStatTotal: "Total Captures",
+      sidebarStatAi: "AI Analyzed",
+      sidebarStatRedacted: "Redacted Tags",
+      sidebarStatView: "Active View",
+
       tabLogin: "Sign In",
       tabRegister: "Register",
       emailLabel: "Email",
@@ -199,13 +217,13 @@
       searchPlaceholder: "Title, OCR text, or analysis...",
       sourceFilterLabel: "Source Type",
       sourceAll: "All",
-      sourceScreenSnip: "Screen Snip (ScreenSnip)",
-      sourceClipboardText: "Clipboard Text (ClipboardText)",
-      sourceClipboardImage: "Clipboard Image (ClipboardImage)",
-      sourceFileText: "Text File (FileText)",
-      sourceFileImage: "Image File (FileImage)",
-      sourceFilePdf: "PDF File (FilePdf)",
-      sourceApiUpload: "API Upload (ApiUpload)",
+      sourceScreenSnip: "Screen Snip",
+      sourceClipboardText: "Clipboard Text",
+      sourceClipboardImage: "Clipboard Image",
+      sourceFileText: "File Text",
+      sourceFileImage: "Image File",
+      sourceFilePdf: "PDF File",
+      sourceApiUpload: "API Upload",
       filterBtn: "Filter",
       refreshBtn: "Refresh",
       capturesEmptyTitle: "No matching captures found",
@@ -324,7 +342,16 @@
     }
   };
 
-  // Client-side EN display mapping ONLY for the 3 built-in global templates.
+  const SOURCE_TYPE_KEYS = {
+    ScreenSnip: "sourceScreenSnip",
+    ClipboardText: "sourceClipboardText",
+    ClipboardImage: "sourceClipboardImage",
+    FileText: "sourceFileText",
+    FileImage: "sourceFileImage",
+    FilePdf: "sourceFilePdf",
+    ApiUpload: "sourceApiUpload"
+  };
+
   const BUILT_IN_GLOBAL_TEMPLATES = [
     {
       trTitle: "Özetle ve Ana Noktaları Çıkar",
@@ -343,6 +370,40 @@
       trPrompt: "Yakalamadaki hata mesajını veya kod parçacığını belirle, kök nedenini açıkça anlat ve uygulanabilir bir çözüm öner.",
       enTitle: "Explain Error or Code Snippet",
       enPrompt: "Identify the error message or code snippet in the capture, explain the root cause clearly, and suggest a practical fix."
+    }
+  ];
+
+  // Client-side TR/EN display mapping ONLY for the 3 built-in seed captures.
+  const BUILT_IN_SAMPLE_CAPTURES = [
+    {
+      trTitle: "Sprint Planlama Aksiyon Maddeleri",
+      trOcr: "Toplantı notları: 3. çeyrek fatura onayı için [REDACTED: EMAIL] veya [REDACTED: PHONE] üzerinden dönüş alınacak.",
+      trPrompt: "Özetle ve Ana Noktaları Çıkar",
+      trAnalysis: "Ana aksiyon maddesi: Gizlilik maskelemesi sonrasında fatura sorumlusu ile 3. çeyrek fatura onayını teyit edin.",
+      enTitle: "Sprint Planning Action Items",
+      enOcr: "Meeting notes: Follow up with [REDACTED: EMAIL] or [REDACTED: PHONE] regarding Q3 invoice approval.",
+      enPrompt: "Summarize & Extract Key Points",
+      enAnalysis: "Key action item: Confirm Q3 invoice approval with the billing contact after privacy redaction."
+    },
+    {
+      trTitle: "API Yapılandırma Tanılaması",
+      trOcr: "Uyarı: Yerel ortam kontrolünde yedek anahtar [REDACTED: API_KEY] tespit edildi.",
+      trPrompt: "Hata veya Kod Parçacığını Açıkla",
+      trAnalysis: "Hassas kimlik doğrulama anahtarları istemci sınırından çıkmadan önce otomatik olarak maskelendi.",
+      enTitle: "API Configuration Diagnostic",
+      enOcr: "Warning: Fallback key [REDACTED: API_KEY] detected in local environment check.",
+      enPrompt: "Explain Error or Code Snippet",
+      enAnalysis: "Sensitive credential tokens were masked automatically before leaving the client boundary."
+    },
+    {
+      trTitle: "Tedarikçi Ödeme Özeti",
+      trOcr: "Bulut barındırma yenilemesi için transfer referansı [REDACTED: IBAN] — iletişim: [REDACTED: EMAIL].",
+      trPrompt: "Yapılandırılmış Tablo Çıkar",
+      trAnalysis: "Hassas IBAN ve e-posta bilgileri maskelenerek tedarikçi ödeme özeti çıkarıldı.",
+      enTitle: "Vendor Payment Summary",
+      enOcr: "Transfer reference [REDACTED: IBAN] for cloud hosting renewal — contact [REDACTED: EMAIL].",
+      enPrompt: "Extract Structured Table",
+      enAnalysis: "Extracted vendor payment summary with sensitive IBAN and email identifiers redacted."
     }
   ];
 
@@ -367,6 +428,58 @@
       : { title: match.trTitle, promptText: match.trPrompt };
   }
 
+  function translateBuiltInCapture(item, lang) {
+    if (!item) return null;
+    const titleLower = String(item.title || "").trim().toLowerCase();
+    const match = BUILT_IN_SAMPLE_CAPTURES.find(
+      (sample) =>
+        sample.trTitle.toLowerCase() === titleLower ||
+        sample.enTitle.toLowerCase() === titleLower
+    );
+
+    if (!match) {
+      return {
+        title: item.title,
+        ocrPreview: item.redactedOcrTextPreview,
+        ocrText: item.redactedOcrText,
+        promptUsed: item.promptUsed,
+        analysisResult: item.analysisResult
+      };
+    }
+
+    if (lang === "en") {
+      return {
+        title: match.enTitle,
+        ocrPreview: match.enOcr,
+        ocrText: match.enOcr,
+        promptUsed: match.enPrompt,
+        analysisResult: match.enAnalysis
+      };
+    }
+
+    return {
+      title: match.trTitle,
+      ocrPreview: match.trOcr,
+      ocrText: match.trOcr,
+      promptUsed: match.trPrompt,
+      analysisResult: match.trAnalysis
+    };
+  }
+
+  function translateSourceType(sourceType, lang) {
+    const key = SOURCE_TYPE_KEYS[sourceType];
+    if (!key) return sourceType || "Capture";
+    return t(lang, key);
+  }
+
+  function translateRole(role, lang) {
+    if (!role) return "";
+    const lower = String(role).trim().toLowerCase();
+    if (lower === "admin") return t(lang, "roleAdmin");
+    if (lower === "user") return t(lang, "roleUser");
+    return role;
+  }
+
   function t(lang, key, vars) {
     const dict = TRANSLATIONS[lang] || TRANSLATIONS.tr;
     let text = Object.prototype.hasOwnProperty.call(dict, key)
@@ -383,6 +496,9 @@
 
   window.SCA_I18N = {
     t,
-    translateBuiltInTemplate
+    translateBuiltInTemplate,
+    translateBuiltInCapture,
+    translateSourceType,
+    translateRole
   };
 })();

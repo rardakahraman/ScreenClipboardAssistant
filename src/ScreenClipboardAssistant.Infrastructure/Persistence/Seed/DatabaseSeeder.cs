@@ -59,7 +59,8 @@ public sealed class DatabaseSeeder
             configuration,
             sectionKey: "SeedAdmin",
             roleName: AdminRole,
-            defaultDisplayName: "System Administrator",
+            defaultDisplayName: "Sistem Yöneticisi",
+            legacyEnglishDisplayName: "System Administrator",
             logger);
 
         var standardUser = await EnsureSeedUserAsync(
@@ -67,7 +68,8 @@ public sealed class DatabaseSeeder
             configuration,
             sectionKey: "SeedUser",
             roleName: UserRole,
-            defaultDisplayName: "Standard User",
+            defaultDisplayName: "Standart Kullanıcı",
+            legacyEnglishDisplayName: "Standard User",
             logger);
 
         await EnsureGlobalPromptTemplatesAsync(dbContext, cancellationToken);
@@ -98,6 +100,7 @@ public sealed class DatabaseSeeder
         string sectionKey,
         string roleName,
         string defaultDisplayName,
+        string legacyEnglishDisplayName,
         ILogger logger)
     {
         if (!TryGetConfiguredAccount(
@@ -112,6 +115,11 @@ public sealed class DatabaseSeeder
                 "Skipping seed user creation for '{SectionKey}' because Email or Password is missing or uses a placeholder value.",
                 sectionKey);
             return null;
+        }
+
+        if (string.Equals(displayName, legacyEnglishDisplayName, StringComparison.OrdinalIgnoreCase))
+        {
+            displayName = defaultDisplayName;
         }
 
         var user = await userManager.FindByEmailAsync(email);
@@ -136,6 +144,11 @@ public sealed class DatabaseSeeder
                     errors);
                 return null;
             }
+        }
+        else if (string.Equals(user.DisplayName, legacyEnglishDisplayName, StringComparison.OrdinalIgnoreCase))
+        {
+            user.DisplayName = defaultDisplayName;
+            await userManager.UpdateAsync(user);
         }
 
         if (!await userManager.IsInRoleAsync(user, roleName))
@@ -211,25 +224,80 @@ public sealed class DatabaseSeeder
         ILogger logger,
         CancellationToken cancellationToken)
     {
+        var now = DateTimeOffset.UtcNow;
+
+        var rawSamples = new (string LegacyEnglishTitle, string Title, CaptureSourceType SourceType, string RawOcrText, string Prompt, string Analysis, DateTimeOffset CreatedAt)[]
+        {
+            (
+                "Sprint Planning Action Items",
+                "Sprint Planlama Aksiyon Maddeleri",
+                CaptureSourceType.ScreenSnip,
+                "Toplantı notları: 3. çeyrek fatura onayı için billing@example.com veya +90 555 123 45 67 üzerinden dönüş alınacak.",
+                "Özetle ve Ana Noktaları Çıkar",
+                "Ana aksiyon maddesi: Gizlilik maskelemesi sonrasında fatura sorumlusu ile 3. çeyrek fatura onayını teyit edin.",
+                now.AddMinutes(-30)
+            ),
+            (
+                "API Configuration Diagnostic",
+                "API Yapılandırma Tanılaması",
+                CaptureSourceType.ClipboardText,
+                "Uyarı: Yerel ortam kontrolünde yedek anahtar sk-demo1234567890abcdef123456 tespit edildi.",
+                "Hata veya Kod Parçacığını Açıkla",
+                "Hassas kimlik doğrulama anahtarları istemci sınırından çıkmadan önce otomatik olarak maskelendi.",
+                now.AddMinutes(-20)
+            ),
+            (
+                "Vendor Payment Summary",
+                "Tedarikçi Ödeme Özeti",
+                CaptureSourceType.FileText,
+                "Bulut barındırma yenilemesi için transfer referansı TR330006100519786457841326 — iletişim: ops@example.org.",
+                "Yapılandırılmış Tablo Çıkar",
+                "Hassas IBAN ve e-posta bilgileri maskelenerek tedarikçi ödeme özeti çıkarıldı.",
+                now.AddMinutes(-10)
+            )
+        };
+
         if (await dbContext.CaptureRecords.AnyAsync(cancellationToken))
         {
-            // One-time idempotent fix for previously seeded Vendor Payment Summary if IBAN/email remained unmasked.
-            var vendorRecords = await dbContext.CaptureRecords
-                .Where(c => c.Title == "Vendor Payment Summary" && c.RedactedOcrText != null)
+            var legacyTitles = rawSamples.Select(s => s.LegacyEnglishTitle).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var turkishTitles = rawSamples.Select(s => s.Title).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            var existingSamples = await dbContext.CaptureRecords
+                .Where(c => legacyTitles.Contains(c.Title) || turkishTitles.Contains(c.Title))
                 .ToListAsync(cancellationToken);
 
-            var fixedAny = false;
-            foreach (var record in vendorRecords)
+            var updatedAny = false;
+            foreach (var sample in rawSamples)
             {
-                var sanitized = privacyGuard.MaskText(record.RedactedOcrText!, out var scanResult);
-                if (scanResult.HasFindings && !string.Equals(sanitized, record.RedactedOcrText, StringComparison.Ordinal))
+                var maskedOcr = privacyGuard.MaskText(sample.RawOcrText, out _);
+                var maskedPrompt = privacyGuard.MaskText(sample.Prompt, out _);
+
+                var legacyMatch = existingSamples.FirstOrDefault(
+                    c => string.Equals(c.Title, sample.LegacyEnglishTitle, StringComparison.OrdinalIgnoreCase));
+                if (legacyMatch is not null)
                 {
-                    record.RedactedOcrText = sanitized;
-                    fixedAny = true;
+                    legacyMatch.Title = sample.Title;
+                    legacyMatch.RedactedOcrText = maskedOcr;
+                    legacyMatch.PromptUsed = maskedPrompt;
+                    legacyMatch.AnalysisResult = sample.Analysis;
+                    updatedAny = true;
+                    continue;
+                }
+
+                var turkishMatch = existingSamples.FirstOrDefault(
+                    c => string.Equals(c.Title, sample.Title, StringComparison.OrdinalIgnoreCase));
+                if (turkishMatch is not null && !string.IsNullOrWhiteSpace(turkishMatch.RedactedOcrText))
+                {
+                    var sanitized = privacyGuard.MaskText(turkishMatch.RedactedOcrText, out var scanResult);
+                    if (scanResult.HasFindings && !string.Equals(sanitized, turkishMatch.RedactedOcrText, StringComparison.Ordinal))
+                    {
+                        turkishMatch.RedactedOcrText = sanitized;
+                        updatedAny = true;
+                    }
                 }
             }
 
-            if (fixedAny)
+            if (updatedAny)
             {
                 await dbContext.SaveChangesAsync(cancellationToken);
             }
@@ -243,36 +311,6 @@ public sealed class DatabaseSeeder
                 "Skipping sample CaptureRecord seeding because no SeedUser or SeedAdmin account was configured.");
             return;
         }
-
-        var now = DateTimeOffset.UtcNow;
-
-        var rawSamples = new (string Title, CaptureSourceType SourceType, string RawOcrText, string Prompt, string Analysis, DateTimeOffset CreatedAt)[]
-        {
-            (
-                "Sprint Planning Action Items",
-                CaptureSourceType.ScreenSnip,
-                "Meeting notes: Follow up with billing@example.com or +90 555 123 45 67 regarding Q3 invoice approval.",
-                "Summarize & Extract Key Points",
-                "Key action item: Confirm Q3 invoice approval with the billing contact after privacy redaction.",
-                now.AddMinutes(-30)
-            ),
-            (
-                "API Configuration Diagnostic",
-                CaptureSourceType.ClipboardText,
-                "Warning: Fallback key sk-demo1234567890abcdef123456 detected in local environment check.",
-                "Explain Error or Code Snippet",
-                "Sensitive credential tokens were masked automatically before leaving the client boundary.",
-                now.AddMinutes(-20)
-            ),
-            (
-                "Vendor Payment Summary",
-                CaptureSourceType.FileText,
-                "Transfer reference TR330006100519786457841326 for cloud hosting renewal — contact ops@example.org.",
-                "Extract Structured Table",
-                "Extracted vendor payment summary with sensitive IBAN and email identifiers redacted.",
-                now.AddMinutes(-10)
-            )
-        };
 
         foreach (var sample in rawSamples)
         {

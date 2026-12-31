@@ -315,3 +315,71 @@ Yapılacaklar:
 
 #### Manuel Müdahaleler / Düzeltmeler
 - `DatabaseSeeder` entegrasyon testi sırasında `PrivacyGuardService` içindeki iki gerçek regex sınır hatası yakalandı: (1) boşluklu/boşluksuz IBAN regex'inin cümle ortasında takip eden kelimeleri yutması ve (2) e-posta regex'inin cümle sonu noktasını (`.`) negatif lookahead ile reddetmesi. İki regex de düzeltilerek hem birim hem entegrasyon testleriyle doğrulandı.
+
+---
+
+### 2027-01-01 — Faz 3D — Örnek Kayıt Yerelleştirme, Masaüstü Yerleşim ve Görsel Doku İyileştirmesi
+
+#### Kritik Promptlar
+```text
+ScreenClipboardAssistant v3.0.0 için Faz 3D (örnek kayıtların ve kaynak rozetlerinin TR/EN yerelleştirmesi, arama kutusu ikon çakışmasının giderilmesi ve masaüstü yerleşim + görsel doku iyileştirmesi) değişikliklerini .agents/rules/ kurallarına uyarak doğrudan uygula.
+
+ÖNEMLİ — ARA ONAY İÇİN DURMA VE /teamwork BAŞLATMA:
+Doğrudan uygula, derle, test et ve sonucu raporla (yalnızca terminal komutları için standart izin isteyebilirsin).
+
+Kritik Sınırlar:
+- `web/` klasörü sıfır build aracı, sıfır `node_modules` ve harici CDN olmadan saf HTML5/CSS3/ES6 kalacak.
+- `web/` içinde `innerHTML`, `outerHTML`, `document.write` veya `eval(` KULLANMA; tüm dinamik içerikleri `textContent` ve güvenli DOM düğümleriyle oluştur.
+- `web/config.js` içindeki mevcut canlı Render URL'sine dokunma.
+- WinForms projesine (`ScreenClipboardAssistant.csproj`) yeni NuGet ekleme, `EnsureCreated()` kullanma ve yeni EF Core migration üretme.
+
+Yapılacaklar:
+
+1. Örnek Kayıtların Türkçeleştirilmesi ve Idempotent Güncelleme (`DatabaseSeeder.cs`):
+   - `DatabaseSeeder` içindeki 3 başlangıç kaydının (`Vendor Payment Summary`, `API Configuration Diagnostic`, `Sprint Planning Action Items`) başlık, OCR metni (maskeli hâliyle `PrivacyGuard` üzerinden), `PromptUsed` ve `AnalysisResult` alanlarını doğal Türkçe içeriklerle güncelle (ör. `Tedarikçi Ödeme Özeti`, `API Yapılandırma Tanılaması`, `Sprint Planlama Aksiyon Maddeleri`).
+   - Canlı Neon PostgreSQL veritabanı zaten seed edildiği için `DatabaseSeeder` idempotent kalacak şekilde, eski İngilizce başlıklarla birebir eşleşen mevcut başlangıç kayıtları varsa yeni kopya oluşturmadan bunları Türkçe hâlleriyle güncelle ve `RedactedOcrText` alanlarının `PrivacyGuard` ile maskeli kalmasını sağla.
+   - `SeedAdmin` ve `SeedUser` için görünen adlar ("System Administrator" vb.) varsa bunları da Türkçe varsayılana uyumlu hâle getir (veya mevcut seed kaydını idempotent güncelle).
+
+2. Web İstemcisinde Eksik TR/EN Çevirileri (`web/i18n.js`, `web/app.js`):
+   - Kaynak türü rozetlerini ve `Kaynak Türü` filtre dropdown seçeneklerini aktif dile göre yerelleştir:
+     - `FileText`: TR `Dosya Metni` / EN `File Text`
+     - `ClipboardText`: TR `Pano Metni` / EN `Clipboard Text`
+     - `ScreenSnip`: TR `Ekran Kesiti` / EN `Screen Snip`
+   - Yalnızca 3 yerleşik başlangıç kaydı için (`Tedarikçi Ödeme Özeti`, `API Yapılandırma Tanılaması`, `Sprint Planlama Aksiyon Maddeleri` — ve varsa eski İngilizce karşılıkları) tıpkı yerleşik şablonlarda olduğu gibi hafif bir istemci tarafı TR/EN görünüm eşlemesi ekle. Kullanıcı dili `EN` yaptığında bu 3 örnek kayıt (başlık, özet, prompt, analiz) İngilizce görünsün; kullanıcıların kendi eklediği kayıtlar ise yazıldığı dilde kalsın.
+   - Header'daki `TR | en` dil düğmesinde her iki kodu da büyük harfle (`TR | EN`) göster; aktif dili belirgin vurguyla, pasif dili daha düşük opaklıkla ayır. Rol etiketini (`Admin` / `User`) de aktif dile göre yerelleştir.
+
+3. Arama Kutusu İkon Çakışması ve Küçük UI Düzeltmeleri (`web/styles.css`):
+   - **Ara** giriş kutusundaki büyüteç SVG ikonunun yer tutucu metnin (`Başlık, OCR metni veya analiz...`) üzerine binmesini düzelt; input için yeterli `padding-left` (ikonun genişliğine göre yaklaşık `2.4rem`–`2.6rem`) ve dikey ortalama (`top: 50%; transform: translateY(-50%); pointer-events: none;`) uygula.
+
+4. Masaüstü Yerleşim Genişletme ve Tasarım Diline Uygun Kenar Görselleri (`web/index.html`, `web/styles.css`, `web/app.js`):
+   - Header'ın iç kapsayıcısı ile ana çalışma alanını aynı `max-width: 1440px` (`width: min(1440px, 95vw)`) çizgisine hizala; içerik geniş ekranda dar bir orta şeride sıkışmasın.
+   - **Giriş yapılmış masaüstü düzeni (`>= 1080px`):**
+     - Üstteki 4 sekmeyi (`Kayıtlarım`, `Yeni Kayıt`, `Prompt Şablonları`, `Admin Paneli`) sol tarafta sabit genişlikli (`240px`), ince kenarlıklı şık bir **yan menüye (sidebar)** taşı.
+     - Yan menünün altına yalnızca mevcut API yanıtından gelen gerçek verilerle beslenen (sahte sayı/grafik olmadan) sade bir **Hızlı Özet** kartı (Toplam Kayıt, AI Analizli Kayıt, Maskeli Etiket veya Aktif Görünüm bilgisi) ve açılır `API Bağlantı Ayarı` bölümünü yerleştir.
+     - Ana içerik alanındaki kart ızgarasını geniş masaüstünde (`>= 1320px`) **3 sütun**, orta ekranda (`768px–1319px`) **2 sütun**, mobilde **1 sütun** olacak şekilde ayarla.
+     - `1080px` altında (tablet ve `375px–390px` mobil) yan menü otomatik olarak tekrar temiz yatay sekme çubuğuna dönüşsün; sıfır yatay taşma korunsun.
+   - **Masaüstü arka plan ve dış kenar atmosferi (saf CSS, `pointer-events: none`, `aria-hidden="true"`, mobilde gizli):**
+     - Saf siyah/koyu gri arka plan (ve dengeli açık tema) üzerine `mask-image: radial-gradient(...)` ile kenarlara doğru yumuşakça sönen çok düşük opaklıklı bir **hassas nokta ızgarası (dot-grid)** ekle.
+     - Sol ve sağ dış kenarlara çok hafif, dikkat dağıtmayan ortam ışıması (sol kenarda uygulama ikonundan gelen koyu mavi, sağ kenarda `[REDACTED]` rozetleriyle uyumlu çok soluk kehribar/indigo; opaklık `%4–%8` aralığında) ekle.
+     - Geniş ekranlarda (`>= 1280px`) dış çalışma alanı sınırlarında çok ince `1px` dikey kılavuz çizgileri ve ekran kesiti alma (snipping) kimliğini yansıtan zarif, minimal köşe vizör işaretleri (`┌ ┐ └ ┘`) ekle; içerik okunabilirliğini asla azaltmasın.
+     - Giriş ekranında da aynı arka plan atmosferini ve hafif bir merkez derinliğini koru.
+
+5. Doğrulama ve `PROMPTS.md`:
+   - Eski İngilizce örnek kayıt başlıklarını/metinlerini kontrol eden mevcut birim veya entegrasyon testi varsa güncelle; `PrivacyGuard` maskeleme ve idempotent seed dönüşüm testlerinin geçtiğinden emin ol.
+   - `dotnet build ScreenClipboardAssistant.sln` (6/6 proje, 0 hata) ve `dotnet test tests/ScreenClipboardAssistant.Tests/ScreenClipboardAssistant.Tests.csproj` çalıştır.
+   - `PROMPTS.md` sonuna `2027-01-01` tarihiyle "Faz 3D — Örnek Kayıt Yerelleştirme, Masaüstü Yerleşim ve Görsel Doku İyileştirmesi" kaydını, gönderdiğim bu promptun birebir tam hâliyle ekle (özetleme). Ayrıca `PrivacyGuardService` içindeki iki gerçek regex sınır hatasının Faz 3C sırasında canlı seed verisi incelenirken yakalanıp testle sabitlendiğini manuel müdahaleler/notlar kısmında kısaca belirt.
+```
+
+#### Kullanılan Slash Command'lar
+- Bu fazda slash command kullanılmadı; doğrudan oturum üzerinden uçtan uca geliştirme ve doğrulama yapıldı.
+
+#### Çıktı Özeti
+- **DatabaseSeeder Örnek Kayıt ve Kullanıcı Yerelleştirmesi:** 3 başlangıç kaydı (`Tedarikçi Ödeme Özeti`, `API Yapılandırma Tanılaması`, `Sprint Planlama Aksiyon Maddeleri`) ve varsayılan `SeedAdmin`/`SeedUser` görünen adları (`Sistem Yöneticisi`, `Standart Kullanıcı`) Türkçeleştirildi; canlı Neon PostgreSQL veritabanındaki eski İngilizce kayıtları çift kayıt oluşturmadan güncelleyen ve `PrivacyGuard` maskelemesini garanti eden idempotent akış eklendi.
+- **Web TR/EN Çeviri Tamamlama (`web/i18n.js`, `web/app.js`):** Kaynak türü rozetleri ve filtre seçenekleri (`Dosya Metni` / `File Text`, `Pano Metni` / `Clipboard Text`, `Ekran Kesiti` / `Screen Snip` vb.), rol etiketleri (`Yönetici`/`Admin`, `Kullanıcı`/`User`), 3 yerleşik başlangıç kaydı için istemci tarafı TR/EN görünüm eşlemesi ve büyük harfli `TR | EN` vurgulu dil geçişi eklendi.
+- **Arama Kutusu İkon Düzeltmesi & Geniş Masaüstü Sidebar (`web/styles.css`, `web/index.html`, `web/app.js`):** Arama kutusundaki büyüteç ikonunun yer tutucu metne binme sorunu kural sırası ve `padding-left: 2.55rem` + dikey ortalama ile çözüldü. Header ve çalışma alanı `min(1440px, 95vw)` hizasına genişletildi; `>= 1080px` ekranlarda `240px` sol yan menü + gerçek API verisiyle beslenen **Hızlı Özet** kartı + açılır `API Bağlantı Ayarı`, `>= 1320px` 3 sütun / `768px–1319px` 2 sütun / mobil 1 sütun kart ızgarası eklendi.
+- **Masaüstü Atmosfer & Görsel Doku:** `pointer-events: none`, `aria-hidden="true"` ve mobilde gizli saf CSS katmanlarıyla radyal sönümlü nokta ızgarası (`dot-grid`), sol mavi / sağ kehribar çok hafif kenar ışımaları (`%4–%8`) ve `>= 1280px` ekranlarda `1px` dikey kılavuzlar + minimal köşe vizör işaretleri (`┌ ┐ └ ┘`) eklendi.
+- **Doğrulama:** `dotnet build ScreenClipboardAssistant.sln` tüm 6 projede **0 uyarı / 0 hata**; `dotnet test` **96/96 geçti**; statik kontroller (`innerHTML`, `EnsureCreated`, WinForms NuGet) **0 ihlal** verdi.
+
+#### Manuel Müdahaleler / Düzeltmeler
+- Faz 3C sırasında canlı seed verisi incelenirken yakalanan `PrivacyGuardService` içindeki iki gerçek regex sınır hatası (cümle ortasında IBAN greedy eşleşmesi ve cümle sonu noktalı e-posta negatif lookahead hatası) düzeltilip birim ve entegrasyon testleriyle sabitlendi; Faz 3D'de yeni Türkçe başlangıç kayıtlarının tamamı da bu koruma ve idempotent seed dönüşüm testi altında doğrulandı.
+- `web/styles.css` içinde genel `input[type="search"]` kuralının `.input-with-icon input` sol dolgusunu ezdiği tespit edilerek kural sırası ve özgüllüğü düzeltildi.

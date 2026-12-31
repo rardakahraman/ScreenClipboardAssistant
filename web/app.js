@@ -40,7 +40,8 @@
     apiStatusPill: document.getElementById("apiStatusPill"),
     apiStatusText: document.getElementById("apiStatusText"),
     langToggleBtn: document.getElementById("langToggleBtn"),
-    langToggleText: document.getElementById("langToggleText"),
+    langCodeTr: document.getElementById("langCodeTr"),
+    langCodeEn: document.getElementById("langCodeEn"),
     themeToggleBtn: document.getElementById("themeToggleBtn"),
     themeToggleText: document.getElementById("themeToggleText"),
     themeIconSun: document.getElementById("themeIconSun"),
@@ -48,6 +49,11 @@
     logoutBtn: document.getElementById("logoutBtn"),
     userChip: document.getElementById("userChip"),
     globalAlert: document.getElementById("globalAlert"),
+
+    sidebarTotalCaptures: document.getElementById("sidebarTotalCaptures"),
+    sidebarAiCaptures: document.getElementById("sidebarAiCaptures"),
+    sidebarRedactedTags: document.getElementById("sidebarRedactedTags"),
+    sidebarActiveView: document.getElementById("sidebarActiveView"),
 
     authSection: document.getElementById("authSection"),
     workspaceSection: document.getElementById("workspaceSection"),
@@ -247,13 +253,61 @@
     probeApiHealthSilently();
   }
 
+  function updateUserChip() {
+    if (!state.user) return;
+    const rawRoles = Array.isArray(state.user.roles) && state.user.roles.length > 0
+      ? state.user.roles
+      : ["User"];
+    const localizedRoles = rawRoles.map((r) => window.SCA_I18N.translateRole(r, state.lang)).join(", ");
+    els.userChip.textContent = `${state.user.displayName || state.user.email} (${localizedRoles})`;
+  }
+
+  function getActiveViewLabel() {
+    switch (state.activeView) {
+      case "new-capture": return tr("navNewCapture");
+      case "templates": return tr("navTemplates");
+      case "admin": return tr("navAdmin");
+      default: return tr("navCaptures");
+    }
+  }
+
+  function updateSidebarSummary() {
+    els.sidebarActiveView.textContent = getActiveViewLabel();
+
+    if (!state.lastCapturesPaged) {
+      els.sidebarTotalCaptures.textContent = "-";
+      els.sidebarAiCaptures.textContent = "-";
+      els.sidebarRedactedTags.textContent = "-";
+      return;
+    }
+
+    const items = Array.isArray(state.lastCapturesPaged.items) ? state.lastCapturesPaged.items : [];
+    const totalCount = typeof state.lastCapturesPaged.totalCount === "number"
+      ? state.lastCapturesPaged.totalCount
+      : items.length;
+    const aiCount = items.filter((item) => Boolean(item.hasAnalysis)).length;
+
+    let redactedTagCount = 0;
+    items.forEach((item) => {
+      const display = window.SCA_I18N.translateBuiltInCapture(item, state.lang);
+      const preview = String((display && display.ocrPreview) || "");
+      const matches = preview.match(REDACTED_REGEX);
+      if (matches) redactedTagCount += matches.length;
+    });
+
+    els.sidebarTotalCaptures.textContent = String(totalCount);
+    els.sidebarAiCaptures.textContent = String(aiCount);
+    els.sidebarRedactedTags.textContent = String(redactedTagCount);
+  }
+
   function applyLanguage(lang) {
     state.lang = lang === "en" ? "en" : "tr";
     localStorage.setItem(STORAGE_KEYS.lang, state.lang);
     document.documentElement.lang = state.lang;
     document.title = tr("pageTitle");
 
-    els.langToggleText.textContent = state.lang === "tr" ? "TR | en" : "tr | EN";
+    els.langCodeTr.className = state.lang === "tr" ? "lang-code active" : "lang-code muted";
+    els.langCodeEn.className = state.lang === "en" ? "lang-code active" : "lang-code muted";
 
     document.querySelectorAll("[data-i18n]").forEach((el) => {
       const key = el.getAttribute("data-i18n");
@@ -267,6 +321,8 @@
 
     updateThemeToggleLabel();
     setApiHealthStatus(state.apiHealthState);
+    updateUserChip();
+    updateSidebarSummary();
 
     if (state.lastCapturesPaged) {
       renderCaptures(state.lastCapturesPaged);
@@ -335,6 +391,7 @@
   function clearSession() {
     state.token = "";
     state.user = null;
+    state.lastCapturesPaged = null;
     localStorage.removeItem(STORAGE_KEYS.token);
     localStorage.removeItem(STORAGE_KEYS.user);
     closeCaptureModal();
@@ -438,8 +495,7 @@
     els.userChip.classList.toggle("hidden", !signedIn);
 
     if (signedIn) {
-      const roles = Array.isArray(state.user.roles) ? state.user.roles.join(", ") : "User";
-      els.userChip.textContent = `${state.user.displayName || state.user.email} (${roles})`;
+      updateUserChip();
       els.adminNavBtn.classList.toggle("hidden", !isAdmin());
       if (state.activeView === "admin" && !isAdmin()) {
         state.activeView = "captures";
@@ -456,6 +512,7 @@
     Object.entries(els.views).forEach(([key, section]) => {
       section.classList.toggle("hidden", key !== viewName);
     });
+    updateSidebarSummary();
 
     if (viewName === "captures") {
       loadCaptures();
@@ -565,6 +622,7 @@
       const data = await apiFetch(`/api/v1/captures?${params.toString()}`);
       state.lastCapturesPaged = data;
       renderCaptures(data);
+      updateSidebarSummary();
     } catch (err) {
       showAlert(err.message, "error");
     }
@@ -579,19 +637,20 @@
     els.capturesPagination.classList.toggle("hidden", items.length === 0);
 
     items.forEach((item) => {
+      const display = window.SCA_I18N.translateBuiltInCapture(item, state.lang);
       const card = document.createElement("article");
       card.className = "item-card";
 
       const title = document.createElement("h3");
       title.className = "item-title";
-      title.textContent = item.title || tr("untitledCapture");
+      title.textContent = (display && display.title) || tr("untitledCapture");
 
       const badges = document.createElement("div");
       badges.className = "badge-row";
 
       const srcBadge = document.createElement("span");
       srcBadge.className = "badge badge-source";
-      srcBadge.textContent = item.sourceType || "Capture";
+      srcBadge.textContent = window.SCA_I18N.translateSourceType(item.sourceType, state.lang);
       badges.appendChild(srcBadge);
 
       if (item.hasAnalysis) {
@@ -610,7 +669,7 @@
 
       const preview = document.createElement("p");
       preview.className = "item-preview";
-      renderRedactedText(preview, item.redactedOcrTextPreview || tr("noTextPreview"));
+      renderRedactedText(preview, (display && display.ocrPreview) || tr("noTextPreview"));
 
       const footer = document.createElement("div");
       footer.className = "row-between";
@@ -666,11 +725,14 @@
   }
 
   function populateModalDetail(detail) {
-    els.modalTitle.textContent = detail.title || tr("modalTitleDefault");
-    els.modalMeta.textContent = `${detail.sourceType} · ${formatDate(detail.createdAt)}`;
-    renderRedactedText(els.modalOcrText, detail.redactedOcrText || tr("noOcrText"));
-    renderRedactedText(els.modalPromptText, detail.promptUsed || tr("noPromptText"));
-    renderRedactedText(els.modalAnalysisText, detail.analysisResult || tr("noAnalysisText"));
+    const display = window.SCA_I18N.translateBuiltInCapture(detail, state.lang);
+    const localizedSource = window.SCA_I18N.translateSourceType(detail.sourceType, state.lang);
+
+    els.modalTitle.textContent = (display && display.title) || tr("modalTitleDefault");
+    els.modalMeta.textContent = `${localizedSource} · ${formatDate(detail.createdAt)}`;
+    renderRedactedText(els.modalOcrText, (display && display.ocrText) || tr("noOcrText"));
+    renderRedactedText(els.modalPromptText, (display && display.promptUsed) || tr("noPromptText"));
+    renderRedactedText(els.modalAnalysisText, (display && display.analysisResult) || tr("noAnalysisText"));
 
     if (detail.analysisWarning) {
       els.modalWarningBanner.textContent = detail.analysisWarning;
@@ -1219,13 +1281,15 @@
     els.modalDoneBtn.addEventListener("click", closeCaptureModal);
     els.modalDeleteBtn.addEventListener("click", deleteActiveModalCapture);
     els.modalCopyOcrBtn.addEventListener("click", () => {
-      if (state.activeModalDetail && state.activeModalDetail.redactedOcrText) {
-        copyTextWithFeedback(state.activeModalDetail.redactedOcrText, els.modalCopyOcrBtn);
+      if (state.activeModalDetail) {
+        const display = window.SCA_I18N.translateBuiltInCapture(state.activeModalDetail, state.lang);
+        copyTextWithFeedback((display && display.ocrText) || "", els.modalCopyOcrBtn);
       }
     });
     els.modalCopyAnalysisBtn.addEventListener("click", () => {
-      if (state.activeModalDetail && state.activeModalDetail.analysisResult) {
-        copyTextWithFeedback(state.activeModalDetail.analysisResult, els.modalCopyAnalysisBtn);
+      if (state.activeModalDetail) {
+        const display = window.SCA_I18N.translateBuiltInCapture(state.activeModalDetail, state.lang);
+        copyTextWithFeedback((display && display.analysisResult) || "", els.modalCopyAnalysisBtn);
       }
     });
     els.captureModalBackdrop.addEventListener("click", (e) => {
