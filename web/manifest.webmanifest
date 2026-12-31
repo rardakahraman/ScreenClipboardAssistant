@@ -1,0 +1,23 @@
+{
+  "name": "ScreenClipboardAssistant Web",
+  "short_name": "Clipboard AI",
+  "description": "ScreenClipboardAssistant v3.0.0 bulut kayıtları, şablonlar ve yönetim arayüzü.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#070709",
+  "theme_color": "#070709",
+  "lang": "tr",
+  "icons": [
+    {
+      "src": "./app-icon.png",
+      "sizes": "256x256",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./app.ico",
+      "sizes": "48x48 64x64 128x128 256x256",
+      "type": "image/x-icon"
+    }
+  ]
+}

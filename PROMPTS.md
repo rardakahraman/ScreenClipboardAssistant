@@ -1,0 +1,473 @@
+# PROMPTS.md — Yapay Zekâ Destekli Geliştirme ve Prompt Günlüğü
+
+Bu dosya, `ScreenClipboardAssistant` projesinin **v3.0.0** geliştirme sürecinde kullanılan kritik promptları, slash komutlarını, üretilen çıktıları ve yapılan manuel müdahale/düzeltmeleri kayıt altına alır.
+
+---
+
+## Kayıt Şablonu
+
+```markdown
+### [Tarih] — <Faz / Görev Başlığı>
+
+#### Kritik Promptlar
+- <Kullanılan ana prompt özeti veya tam metni>
+
+#### Kullanılan Slash Command'lar
+- <örn. /plan, /grill-me, /compact>
+
+#### Çıktı Özeti
+- <Oluşturulan/güncellenen dosyalar ve doğrulama sonucu>
+
+#### Manuel Müdahaleler / Düzeltmeler
+- <Ajan çıktısına yapılan insan müdahalesi, onay kararı veya düzeltme notu>
+```
+
+---
+
+## Kayıtlar
+
+### [2026-12-31] — v3.0.0 Faz 1: Yönetişim, `.agents/` Standartlaştırma ve Solution Geçiş Planı
+
+#### Kritik Promptlar
+```text
+/plan
+ScreenClipboardAssistant projesini v3.0.0 sürümüne taşımak için Faz 1 hazırlıklarını yapacağız. Önce planı çıkar ve onayımdan sonra uygula; bu fazda mevcut C# uygulama kodlarının çalışan mantığına dokunma.
+
+Mevcut durum:
+- Kök dizinde doğrudan .NET 11 WinForms projesi (ScreenClipboardAssistant.csproj) ve Data, Forms, Interop, Models, Package, Properties, Services, Shell, UI klasörleri var.
+- Eski .antigravity klasörünü dersteki standart olan .agents/ adına taşıdım (eğer hâlâ .antigravity olarak duruyorsa önce .agents/ olarak yeniden adlandır).
+- .agents/agents/ altında 5 ajan (yonetici, mimar, gelistirici, tasarimci, kod-inceleyici) ve .agents/skills/ altında 5 SKILL.md (desktop-mimari, gorev-planlama, ozellik-gelistir, winforms-arayuz, winforms-denetim) bulunuyor.
+
+Faz 1 kapsamı:
+1. Gizlilik temizliği ve .gitignore güncellemesi:
+   - .agents/ içindeki tüm dosyalarda eski ".antigravity" referanslarını ".agents" olarak güncelle.
+   - Kişisel bilgisayar yollarını (örn. C:\Users\...) ve yerel mcp_config referanslarını kontrol et, varsa genel/temiz ifadelere dönüştür.
+   - .gitignore dosyasından .antigravity/ veya .agents/ engelini kaldır (GitHub'da görünmesi gerekiyor). *.db, *.sqlite, *.sqlite3 satırlarını ekle; bin/, obj/, .vs/, node_modules/ hariç kalmaya devam etsin.
+2. Ajan standartları (.agents/agents/):
+   - 5 ajan dosyasının en üstünde --- YAML bloğunda en az name ve description alanları olduğunu doğrula.
+   - kod-inceleyici.md ajanını açıkça salt okunur (read-only) denetim/inceleme rolü olarak işaretle.
+   - Açıklamaları mevcut WinForms yapısını koruyacak şekilde v3 hedefleriyle (Clean Architecture, ASP.NET Core RESTful API, Identity/JWT, Admin/User rolleri, EF Core Migrations, DTO, test ve mobil/web istemci) uyumlu hale getir.
+3. Skill standartları (.agents/skills/):
+   - Mevcut 5 SKILL.md dosyasının YAML bloğunu (name, description) doğrula ve v3 kapsamına göre hafifçe güncelle.
+   - Buna ek olarak v3 ihtiyaçları için 2 yeni skill daha oluştur (toplam 7 skill):
+     - .agents/skills/api-ve-guvenlik/SKILL.md (RESTful API, Identity, JWT, Admin/User rolleri, CORS, DTO)
+     - .agents/skills/veritabani-migration/SKILL.md (EF Core Code-First Migrations, Seed Data, kalıcı bulut DB)
+   - Tüm skill dosyalarında --- YAML bloğunda en az name ve description alanları olsun.
+4. Rule dosyalarını bölme (.agents/rules/):
+   - Mevcut tekil .agents/rules.md içindeki geçerli kuralları kaybetmeden .agents/rules/ klasörü altında en az 5 ayrı .md dosyasına böl ve aktarım bitince eski tekil .agents/rules.md dosyasını sil:
+     1) kodlama-standartlari.md
+     2) mimari-ve-api.md
+     3) veritabani-ve-migration.md
+     4) guvenlik-ve-dto.md
+     5) hata-yonetimi-ve-test.md
+   - Kırmızı çizgileri net yaz: entity yerine DTO döndürme, koda anahtar/connection string gömmeme, istemcilerin DB'ye değil yalnızca REST API'ye bağlanması, Global Exception Handling, appsettings.example.json kullanımı ve WinForms katmanında harici NuGet olmadan yerleşik HttpClient prensibi.
+5. Kök dizin dosyaları (.agents/ DIŞINDA, doğrudan proje kökünde):
+   - AGENTS.md: v3 Clean Architecture mimarisini (Domain, Application, Infrastructure, Api, WinForms, Mobile/Web, Tests), derleme/çalıştırma komutlarını ve 1 yönetici + 4 uzman ajan orkestrasyonunu özetle.
+   - LICENSE: Standart MIT lisansı (2026 Recep Arda Kahraman).
+   - PROMPTS.md: Yönergeye uygun başlık iskeleti (Kritik Promptlar, Kullanılan Slash Command'lar, Çıktı Özeti, Manuel Müdahaleler/Düzeltmeler) ve bu Faz 1 promptu için ilk örnek kayıt taslağı.
+   - assets/ ve docs/ klasörlerini oluştur (Git'in takip edebilmesi için boşsa içlerine .gitkeep koy).
+6. v3 Solution geçiş planı:
+   - Mevcut WinForms kodlarını bozmadan ScreenClipboardAssistant.sln altına alacak şekilde Faz 2 için adım adım dosya taşıma ve proje ekleme planını öner (bulut deploy uyumlu .NET sürümü veya Dockerfile notuyla birlikte).
+
+Onay bekliyorum.
+```
+
+#### Kullanılan Slash Command'lar
+- `/plan` — Uygulama öncesinde ayrıntılı teknik planın (`implementation_plan.md`) hazırlanması ve kullanıcı onayına sunulması.
+
+#### Çıktı Özeti
+- `.gitignore` güncellendi (`.antigravity/` engeli kaldırıldı; `node_modules/`, `*.db`, `*.sqlite`, `*.sqlite3` ve yerel ayar dosyaları eklendi).
+- `.agents/rules/` altında 5 kural dosyası (`kodlama-standartlari.md`, `mimari-ve-api.md`, `veritabani-ve-migration.md`, `guvenlik-ve-dto.md`, `hata-yonetimi-ve-test.md`) oluşturuldu; eski `.agents/rules.md` silindi.
+- `.agents/agents/` altındaki 5 ajan v3 uyumlu güncellendi (`kod-inceleyici.md` salt okunur olarak işaretlendi).
+- `.agents/skills/` altındaki 5 mevcut skill güncellendi ve 2 yeni skill (`api-ve-guvenlik`, `veritabani-migration`) eklendi.
+- Proje kökünde `AGENTS.md`, `LICENSE`, `PROMPTS.md`, `assets/.gitkeep`, `docs/.gitkeep` oluşturuldu.
+- Mevcut C# uygulama kodlarına dokunulmadı; `dotnet build ScreenClipboardAssistant.csproj` temiz doğrulandı.
+
+#### Manuel Müdahaleler / Düzeltmeler
+- Kullanıcı, `.antigravity/` klasörünü Faz 1 öncesinde elle `.agents/` adına taşıdı ve `/plan` çıktısını inceleyip onayladıktan sonra uygulama başlatıldı.
+- `README.md` altındaki eski lisans satırı Faz 1 kapsamı dışında bırakıldı (Faz 4'te `LICENSE` ile senkronize edilecek).
+- Faz 1 promptu özet yerine birebir metniyle güncellendi.
+
+---
+
+### [2026-12-31] — v3.0.0 Faz 2: Clean Architecture Backend, API, Identity/JWT ve Birim Testler
+
+#### Kritik Promptlar
+```text
+/teamwork 
+ScreenClipboardAssistant v3.0.0 için Faz 2'yi (Clean Architecture Backend, RESTful API, Identity/JWT, EF Core Migrations, Seed Data, Swagger ve xUnit testleri) kuracağız. .agents/rules/ altındaki tüm kurallara ve .agents/agents/ orkestrasyonuna uy. Önce kısa bir özet plan çıkar, ardından onayımla uygula.
+
+Kritik sınırlar:
+- Mevcut .NET 11 WinForms projesi (ScreenClipboardAssistant.csproj) KÖK DİZİNDE kalacak; hiçbir klasörünü (Data/, Forms/, Interop/, Models/, Package/, Properties/, Services/, Shell/, UI/) taşıma ve çalışan C# kodlarına dokunma.
+- Yalnızca, kök dizindeki SDK-style ScreenClipboardAssistant.csproj dosyasının yeni açılacak src/, tests/ ve web/ klasörlerindeki dosyaları yanlışlıkla derlememesi için <DefaultItemExcludes>$(DefaultItemExcludes);src/**;tests/**;web/**</DefaultItemExcludes> (ve gerekirse Compile/EmbeddedResource/None Remove) ekle.
+- Bu fazda WinForms'a API bağlantısı EKLEME ve Web arayüzünü YAPMA (onlar Faz 3'te).
+
+Yapılacaklar:
+1. Solution ve Proje İskeleti (.NET 9 / net9.0):
+   - Kök dizinde ScreenClipboardAssistant.sln oluştur ve mevcut ScreenClipboardAssistant.csproj dosyasını ekle.
+   - src/ altında net9.0 hedefleyen 4 proje oluştur:
+     - ScreenClipboardAssistant.Domain (classlib — sıfır dış bağımlılık)
+     - ScreenClipboardAssistant.Application (classlib → Domain)
+     - ScreenClipboardAssistant.Infrastructure (classlib → Application, Domain)
+     - ScreenClipboardAssistant.Api (webapi → Application, Infrastructure)
+   - tests/ altında net9.0 hedefleyen 1 test projesi oluştur:
+     - ScreenClipboardAssistant.Tests (xunit → Application, Domain, gerekirse Api)
+   - Tüm projeleri ScreenClipboardAssistant.sln dosyasına ekle.
+
+2. Domain ve Veritabanı (EF Core Code-First + Seed Data):
+   - Entity'ler:
+     - ApplicationUser (IdentityUser'dan türetilsin; DisplayName, CreatedAt)
+     - CaptureRecord (Id, UserId, Title, SourceType, RedactedOcrText, PromptUsed, AnalysisResult, CreatedAt)
+     - CaptureImage (Id, CaptureRecordId, FileName, ContentType, SizeBytes, ImageData byte[])
+     - PromptTemplate (Id, UserId nullable [null = global şablon], Title, PromptText, CreatedAt)
+   - Repository / Generic Repository deseni (IRepository<T> + Repository<T>) ve DI kayıtları.
+   - IEntityTypeConfiguration<T> sınıfları ve AppDbContext (IdentityDbContext<ApplicationUser>).
+   - Bu fazda yerel ortamda ekstra kurulum gerektirmeden hemen çalışması için EF Core SQLite (Microsoft.EntityFrameworkCore.Sqlite) yapılandır (.db dosyası .gitignore'da hariç tutuluyor). Faz 3'te bulut PostgreSQL'e (Npgsql) geçişi kolaylaştırmak için veritabanı kaydını Infrastructure DI metodunda temiz ayır.
+   - İlk EF Core Code-First Migration'ı oluştur (InitialCreate) ve migration dosyalarının repoda yer aldığını doğrula (dotnet-ef kurulu değilse yerel tool manifest ile kur).
+   - İdempotent Seed Data sınıfı yaz: Admin ve User rollerini, en az 1 Admin, 1 User hesabını, 3 global PromptTemplate ve 3 örnek CaptureRecord kaydını oluştursun. Varsayılan şifreler ve bilgiler yapılandırmadan (appsettings / ortam değişkeni) okunsun; kodda gerçek sır olmasın.
+
+3. Application Katmanı (DTO, Doğrulama, Gizlilik Kalkanı):
+   - Request/Response DTO'ları (entity'ler asla API'den doğrudan dönmeyecek veya alınmayacak).
+   - Data Annotations veya FluentValidation ile giriş doğrulamaları.
+   - Mevcut WinForms'daki Services/ klasörünü salt okunur inceleyerek, ortak IPrivacyGuardService / PrivacyGuardService (TCKN, IBAN, e-posta, telefon, API anahtarı maskeleme) servisini Application katmanına ekle.
+   - IGeminiAnalysisService arayüzü ve Infrastructure içinde HttpClient kullanan implementasyonu (Gemini API anahtarı yalnızca yapılandırmadan/ortam değişkeninden okunsun; anahtar tanımlı değilse uygulama çökmesin, kontrollü bir uyarı/hata dönsün).
+
+4. API Katmanı (Identity, JWT, Roller, Swagger, CORS, Hata Yönetimi):
+   - ASP.NET Core Identity + JWT Bearer kimlik doğrulama.
+   - Global Exception Handling (IExceptionHandler veya middleware) ile RFC 7807 ProblemDetails yanıtı; üretimde stack trace sızmasın.
+   - CORS: AllowedOrigins yapılandırmadan (appsettings / env) okunsun; üretimde AllowAnyOrigin() kullanılmasın.
+   - Swashbuckle.AspNetCore ile Swagger/OpenAPI UI ekle (JWT Bearer "Authorize" butonu dahil). Canlı yayında da hocanın test edebilmesi için Swagger'ı sadece Development'ta değil, yapılandırmadaki "Swagger:Enabled": true bayrağına göre aç.
+   - /api/v1/ altında RESTful controller'lar:
+     - AuthController: POST register, POST login, POST logout, GET me ([Authorize])
+     - CapturesController ([Authorize]): GET (sayfalamalı/filtreli, sadece kullanıcının kendi kayıtları), GET {id}, GET {id}/image, POST (metin/görsel + PrivacyGuard maskeleme + isteğe bağlı Gemini analizi), DELETE {id}
+     - PromptTemplatesController ([Authorize]): GET (global + kişisel), POST (kişisel), DELETE {id} (kendi şablonu)
+     - AdminController ([Authorize(Roles = "Admin")]): GET stats (toplam kullanıcı, kayıt, şablon sayısı), GET/POST/DELETE global prompt templates
+   - Kök dizine veya Api klasörüne yalnızca sahte yer tutucular içeren appsettings.example.json ekle (ConnectionStrings, Jwt, Gemini, Cors, SeedAdmin, SeedUser, Swagger). Gerçek anahtar/şifre yazma.
+   - Api klasörüne veya kök dizine mcr.microsoft.com/dotnet/sdk:9.0 ve mcr.microsoft.com/dotnet/aspnet:9.0 tabanlı multi-stage Dockerfile ekle.
+
+5. Birim Testler (ScreenClipboardAssistant.Tests):
+   - xUnit ile en az 4-5 anlamlı birim test yaz (PrivacyGuardService maskeleme testleri, DTO doğrulama testleri ve temel servis/yetkilendirme iş kuralları).
+
+6. Doğrulama:
+   - dotnet build ScreenClipboardAssistant.sln (WinForms dahil tüm projeler 0 hata ile derlenmeli).
+   - dotnet test tests/ScreenClipboardAssistant.Tests/ScreenClipboardAssistant.Tests.csproj (tüm testler geçmeli).
+   - Uygulamanın başlangıçta migration/seed çalıştırabildiğini ve gizli anahtar sızıntısı olmadığını doğrula.
+   - .agents/agents/kod-inceleyici.md rolüyle hızlı bir salt okunur denetim özeti paylaş.
+```
+
+#### Kullanılan Slash Command'lar
+- `/teamwork` — Faz 2 Clean Architecture backend, RESTful API, migration/seed, Dockerfile ve xUnit testlerinin çoklu ajan ekibi tarafından mülakat ve onay sonrası uçtan uca geliştirilip doğrulanması.
+
+#### Çıktı Özeti
+- **Solution & Projeler:** Kök dizinde `ScreenClipboardAssistant.sln` oluşturuldu; mevcut `.NET 11` `ScreenClipboardAssistant.csproj` (`<DefaultItemExcludes>` güncellemesiyle, hiçbir WinForms kodu/klasörü taşınmadan) ve 5 `net9.0` projesi (`Domain`, `Application`, `Infrastructure`, `Api`, `Tests`) eklendi.
+- **Domain, Veritabanı & Seed:** `ApplicationUser`, `CaptureRecord`, `CaptureImage`, `PromptTemplate` varlıkları, `IRepository<T>` / `Repository<T>`, `IEntityTypeConfiguration<T>`, `AppDbContext`, Faz 3 PostgreSQL geçişine hazır izole SQLite DI kaydı, `InitialCreate` EF Core migration'ı ve yapılandırma tabanlı idempotent `DatabaseSeeder` (`Admin`/`User` rolleri, hesaplar, 3 global şablon, 3 örnek kayıt) oluşturuldu.
+- **Application & Servisler:** DataAnnotations doğrulamalı Request/Response DTO'ları (entity sızıntısı olmadan), ortak `IPrivacyGuardService` / `PrivacyGuardService` ve `HttpClient` tabanlı `IGeminiAnalysisService` / `GeminiAnalysisService` eklendi.
+- **API, Güvenlik & Container:** ASP.NET Core Identity + JWT Bearer, `Cors:AllowedOrigins`, RFC 7807 `ProblemDetails` dönen `GlobalExceptionHandler`, `Swagger:Enabled` ile kontrollü JWT Authorize destekli Swagger UI, `/api/v1/` controller'ları (`Auth`, `Captures`, `PromptTemplates`, `Admin`), yer tutuculu `appsettings.example.json` ve `net9.0` multi-stage `Dockerfile` eklendi.
+- **Doğrulama:** `dotnet build ScreenClipboardAssistant.sln --no-incremental` tüm 6 projede **0 uyarı / 0 hata**; `dotnet test` **74/74 geçti**; `.agents/agents/kod-inceleyici.md` salt okunur denetimi **`[ONAYLANDI]`** verdi.
+
+#### Manuel Müdahaleler / Düzeltmeler
+- `/teamwork` öncesi mülakatta şu kararlar verildi: görev istemi onayıyla ekibin ara onay beklemeden Faz 2'yi uçtan uca uygulaması; `POST /api/v1/captures` isteğinde Gemini API anahtarı tanımlı değilse kaydın `PrivacyGuard` maskelemesiyle saklanıp çökmeden kontrollü uyarı dönülmesi; ek araç/komut kısıtlaması konmaması; doğrulama için yalnızca depo içi kurallar, servisler ve standart derleme/test/denetim akışının kullanılması.
+- Yerel ortamda `docker` CLI bulunmadığı için `Dockerfile` derlemesi Faz 3 bulut yayınına bırakıldı.
+- `git status -s` kontrolünde `GATE_RESULT.md` dosyasının repoda oluşturulmadığı (IDE'nin dahili doğrulama raporu olduğu) doğrulandı.
+
+---
+
+### 2026-12-31 — Faz 3A: PostgreSQL/Bulut Deploy Uyumluluğu, WinForms Yerleşik HttpClient Entegrasyonu ve Mobil Uyumlu Web Arayüzü
+
+#### Kritik Promptlar
+```text
+ScreenClipboardAssistant v3.0.0 için Faz 3A'yı (PostgreSQL/bulut deploy uyumluluğu, WinForms yerleşik HttpClient API entegrasyonu ve mobil uyumlu hafif Web arayüzü) .agents/rules/ altındaki tüm kurallara ve .agents/agents/ standartlarına uyarak doğrudan uygula.
+
+ÖNEMLİ — KESİNLİKLE ARA ONAY İÇİN DURMA VE /teamwork ALT AJAN KOORDİNATÖRÜ BAŞLATMA:
+Önceki plan ve tasarım kararları kullanıcı tarafından zaten verilmiş ve onaylanmıştır. Plan özeti sunup tekrar onay beklemeden doğrudan uçtan uca uygula, derle, test et ve sonucu raporla (yalnızca terminal komutları için IDE'nin kendi standart iznini isteyebilirsin).
+
+Önceden Onaylanan Kararlar:
+- `src/ScreenClipboardAssistant.Infrastructure/ScreenClipboardAssistant.Infrastructure.csproj` (`net9.0`) içine `Npgsql.EntityFrameworkCore.PostgreSQL` (9.0.x) eklenmesi onaylıdır.
+- PostgreSQL ve SQLite için provider'a özel EF Core migration yapısı ve PostgreSQL `InitialCreate` migration setinin üretilmesi onaylıdır.
+- WinForms bulut gönderim akışı YALNIZCA manuel "Son/Mevcut Kaydı Buluta Gönder" butonu olacaktır (otomatik buluta gönderme seçeneği eklenmeyecek).
+- Doğrulama için yerel `dotnet build`, `dotnet test`, API/Web statik kontrolleri ve salt okunur `kod-inceleyici.md` denetimi yeterlidir (harici canlı PostgreSQL ortamı yok).
+- `GATE_RESULT.md` dosyasını proje kök dizinine YAZMA (doğrulama özetini yalnızca yanıtında paylaş veya gerekirse `docs/` içine kaydet).
+
+Kritik Sınırlar:
+- Mevcut .NET 11 WinForms projesi (`ScreenClipboardAssistant.csproj`) KÖK DİZİNDE kalacak; TFM (`net11.0-windows10.0.19041.0`) değişmeyecek ve hiçbir klasörü (`Data/`, `Forms/`, `Interop/`, `Models/`, `Package/`, `Properties/`, `Services/`, `Shell/`, `UI/`) taşınmayacak.
+- WinForms projesine HİÇBİR harici NuGet paketi ekleme; yalnızca yerleşik `System.Net.Http.HttpClient`, `System.Text.Json` ve mevcut DPAPI güvenli saklama yapısını kullan.
+- Mevcut yerel `%LocalAppData%` deposu, sağ tık menüsü (`Shell/` + `Package/`), yerel OCR, Gizlilik Kalkanı, sesli komutlar, `.xlsx`/CSV export ve Gemini SSE özellikleri çevrimdışı modda birebir çalışmaya devam etsin. Kullanıcı giriş yapmamışsa veya API erişilemezse uygulama asla çökmesin ve ek uyarı çıkarmasın.
+- `EnsureCreated()` KULLANMA. API'de entity yerine yalnızca DTO kullan; hiçbir gerçek şifre, token veya API anahtarı hardcode etme.
+
+Yapılacaklar:
+
+1. PostgreSQL Desteği ve Bulut Deploy Uyumluluğu (Infrastructure + Api + Dockerfile):
+   - `Infrastructure` katmanına `net9.0` uyumlu `Npgsql.EntityFrameworkCore.PostgreSQL` (9.0.x) ekle.
+   - `Database:Provider` değerine göre ("Sqlite" varsayılan, "PostgreSql" bulut) sağlayıcıyı seç.
+   - Bulut sağlayıcılardan (Render/Neon/Supabase) `postgres://` veya `postgresql://` URI formatında gelen connection string'i `Infrastructure` DI içinde otomatik olarak `SSL Mode=Require` destekli Npgsql anahtar-değer formatına çevir.
+   - SQLite için mevcut migration'ları koru; PostgreSQL'de tip/annotation çakışması olmaması için provider'a özel ayrı migration seti (örn. `Migrations/Sqlite` ve `Migrations/PostgreSql`) veya ayrı DbContext/tasarım zamanı fabrikası ile PostgreSQL için `InitialCreate` migration'ını üret. `Database:SkipMigrateOnStartup` false iken seçili sağlayıcının migration'ları ve idempotent `DatabaseSeeder` başlangıçta çalışsın.
+   - `Api` katmanına anonim erişimli (Auth gerektirmeyen) `GET /health` ucu ekle (200 OK ve basit JSON durum dönsün).
+   - `Program.cs` veya `Dockerfile` içinde `PORT` ortam değişkenini destekle (`PORT` tanımlıysa `http://0.0.0.0:$PORT` dinlesin, yoksa mevcut varsayılan/8080 korunsun).
+   - `appsettings.example.json` dosyasını gerekirse yalnızca yer tutucu PostgreSQL/örnek notlarla güncelle.
+
+2. WinForms İstemcisi — İsteğe Bağlı Bulut Senkronizasyonu (Yerleşik HttpClient):
+   - Mevcut `Services/`, `Forms/`, `Models/`, koyu/açık tema ve TR/EN yerelleştirme yapısına uy.
+   - `Services/` altına yerleşik `HttpClient` kullanan hafif bir API/senkronizasyon servisi ekle (`login`, `register`, `logout`, `GET me`, `POST captures`, `GET captures`, `GET prompt-templates`). Tüm çağrılar `async/await` + `CancellationToken` ile olsun (`.Result`, `.Wait()` ve olay dışı `async void` yok). UI güncellemelerinde `IsDisposed`/`Disposing` + `InvokeRequired`/`BeginInvoke` kontrolü yap.
+   - JWT erişim token'ını mevcut DPAPI mekanizmasıyla güvenli sakla (düz metin `settings.json` içine yazma). 401/süresi dolmuş token durumunda oturumu temizleyip kullanıcıyı nazikçe bilgilendir.
+   - `Forms/SettingsDialog.cs` içine (veya küçük, sade bir "Bulut Hesabı / Senkronizasyon" bölümüne) şunları ekle:
+     - API Sunucu Adresi (Base URL) alanı ve bağlantıyı test et (`/health`) butonu
+     - E-posta / Şifre ile Giriş Yap, Kayıt Ol ve Çıkış Yap butonları + aktif kullanıcı/rol göstergesi
+     - Yalnızca manuel "Son/Mevcut Kaydı Buluta Gönder" butonu
+     - "Bulut Kayıtlarını / Şablonlarını Yenile" akışı
+
+3. Hafif, Mobil Uyumlu Web Arayüzü (`web/`):
+   - Kök dizindeki `web/` klasöründe derleme adımı gerektirmeyen (GitHub Pages veya Vercel'de doğrudan yayınlanabilen), sıfır build aracı ve `node_modules` olmadan saf HTML5 + CSS3 + ES6 JavaScript bir istemci oluştur.
+   - Minimalist, varsayılan olarak koyu tema (siyah/koyu gri ağırlıklı, yüksek kontrastlı) ve açık tema geçiş anahtarlı, Türkçe arayüzlü; 375px–390px mobil ekranlardan geniş masaüstüne kadar sıfır yatay taşmalı ve dokunmaya uygun butonlarla tam responsive olsun.
+   - Ana ekrana ekleme için temel `manifest.webmanifest` ve uygun mobil `viewport` meta etiketlerini ekle.
+   - `web/config.js` içinde `API_BASE_URL` tanımla (varsayılan `http://localhost:5000`; canlı yayında tek satırda güncellenebilir) ve giriş ekranında/ayarlarda isteğe bağlı geçici URL değiştirme imkânı sun.
+   - Tek sayfa içinde temiz geçişlerle şu görünümleri ekle:
+     - Giriş / Kayıt (`POST /api/v1/auth/login`, `POST /api/v1/auth/register`; `ProblemDetails` ve doğrulama hatalarını anlaşılır göster).
+     - Kayıtlarım (`GET /api/v1/captures` sayfalamalı/filtreli listeleme, `redactedOcrText`, `promptUsed`, `analysisResult`, `analysisWarning` ve silme butonlu detay modalı; görsel varsa `GET /api/v1/captures/{id}/image` ucunu `fetch` + Bearer token ile çekip Blob URL olarak göster ve modal kapanınca `URL.revokeObjectURL` ile temizle).
+     - Yeni Kayıt (başlık, kaynak türü, sunucu tarafı PrivacyGuard maskeleme notlu OCR metni, kayıtlı şablon seçimi veya özel prompt, `runGeminiAnalysis` anahtarı, isteğe bağlı Base64 görsel yükleme ve dönen `analysisWarning` uyarısının belirgin gösterimi).
+     - Prompt Şablonları (`GET /api/v1/prompt-templates`, kişisel şablon ekleme ve kendi şablonunu silme).
+     - Admin Paneli (yalnızca kullanıcının rollerinde `Admin` varsa görünür: `GET /api/v1/admin/stats` özet kartları ve global prompt şablonlarını listeleme/ekleme/silme).
+   - API bağlantısı veya CORS hatasında anlaşılır Türkçe hata mesajı göster; kullanıcı metinlerini DOM'a basarken XSS'e karşı `textContent` kullan.
+
+4. Testler, Salt Okunur Denetim ve `PROMPTS.md`:
+   - `ScreenClipboardAssistant.Tests` projesine en azından PostgreSQL URI-to-Npgsql connection string dönüştürücü ve `Database:Provider` seçim/doğrulama birim testlerini ekle.
+   - `dotnet build ScreenClipboardAssistant.sln` (WinForms dahil tüm 6 proje 0 hata ile derlenmeli).
+   - `dotnet test tests/ScreenClipboardAssistant.Tests/ScreenClipboardAssistant.Tests.csproj` (mevcut + yeni tüm testler geçmeli).
+   - `.agents/agents/kod-inceleyici.md` rolüyle salt okunur denetim özeti paylaş (WinForms'ta sıfır yeni NuGet, entity sızıntısı yok, `EnsureCreated()` yok, hardcode sır yok, XSS/async güvenliği tamam).
+   - Kök dizindeki `PROMPTS.md` dosyasının en altına `2026-12-31` tarihiyle Faz 3A kaydını ekle:
+     - `#### Kritik Promptlar` bölümünde bu promptu ÖZETLEME; gönderdiğim metnin birebir tam hâlini `text` kod bloğu içine yaz.
+     - `#### Kullanılan Slash Command'lar` bölümünde bu fazda doğrudan oturum kullanıldığını belirt.
+     - `#### Manuel Müdahaleler / Düzeltmeler` bölümüne: (1) ilk Faz 3A `/teamwork` oturumunun ara onay sırasında `Waiting for subagent` kilidinde kaldığı için proje dosyaları değişmeden kapatılıp tek seferlik doğrudan oturumla tamamlandığını, (2) WinForms bulut gönderiminin yalnızca manuel buton olarak sınırlandırıldığını ve (3) `GATE_RESULT.md` dosyasının kök dizinde bırakılmadığını ekle.
+```
+
+#### Kullanılan Slash Command'lar
+- Bu fazda slash command kullanılmadı; önceden onaylanan kararlarla tek seferlik doğrudan oturum üzerinden uçtan uca geliştirme ve doğrulama yapıldı.
+
+#### Çıktı Özeti
+- **PostgreSQL & Bulut Deploy:** `ScreenClipboardAssistant.Infrastructure.csproj` içine `Npgsql.EntityFrameworkCore.PostgreSQL` `9.0.4` eklendi; `DatabaseConfigurationHelper` (provider seçimi + `postgres://`/`postgresql://` URI → `SSL Mode=Require` destekli Npgsql dönüştürücü), `PostgreSqlAppDbContext`, `PostgreSqlDesignTimeDbContextFactory` ve `Persistence/Migrations/PostgreSql/` altında PostgreSQL `InitialCreate` migration seti üretildi. `Program.cs` içine `PORT` ortam değişkeni desteği ve anonim `GET /health` ucu, `Dockerfile` ve `appsettings.example.json` içine yer tutuculu PostgreSQL/provider ayarları eklendi.
+- **WinForms Yerleşik `HttpClient` Bulut Senkronizasyonu:** Sıfır harici NuGet kuralı korunarak `Services/CloudSyncService.cs`, `Data/SettingsStore.cs` (DPAPI şifreli JWT token saklama/temizleme), `Models/AnalysisModels.cs` (`AppSettings` bulut alanları), `Services/LocalizationService.cs` (TR/EN) ve `Forms/SettingsDialog.cs` ("Bulut Hesabı ve Senkronizasyon" kartı — Base URL + `/health` testi, Giriş/Kayıt/Çıkış, aktif kullanıcı/rol, yalnızca manuel "Son Kaydı Buluta Gönder" ve "Bulut Kayıtlarını / Şablonlarını Yenile") eklendi.
+- **Mobil Uyumlu Hafif Web Arayüzü (`web/`):** Sıfır build aracı ve `node_modules` olmadan `web/index.html`, `web/styles.css`, `web/config.js`, `web/app.js` ve `web/manifest.webmanifest` oluşturuldu; koyu/açık tema, 375px+ responsive düzen, `textContent` XSS koruması, Blob URL + `URL.revokeObjectURL` görsel önizleme, Giriş/Kayıt, Kayıtlarım, Yeni Kayıt, Prompt Şablonları ve Admin Paneli eklendi.
+- **Doğrulama:** `dotnet build ScreenClipboardAssistant.sln` tüm 6 projede **0 uyarı / 0 hata**; `dotnet test` **94/94 geçti** (74 mevcut + 20 yeni PostgreSQL/health testi); `.agents/agents/kod-inceleyici.md` salt okunur denetimi **`[ONAYLANDI]`** verdi.
+
+#### Manuel Müdahaleler / Düzeltmeler
+- İlk Faz 3A `/teamwork` oturumu ara onay sırasında `Waiting for subagent` kilidinde kaldığı için proje dosyaları değişmeden kapatılıp tek seferlik doğrudan oturumla tamamlandı.
+- WinForms bulut gönderim akışı yalnızca manuel "Son Kaydı Buluta Gönder" butonu olarak sınırlandırıldı (otomatik buluta gönderme eklenmedi).
+- `GATE_RESULT.md` dosyası proje kök dizininde bırakılmadı; doğrulama özeti yalnızca yanıt içinde paylaşıldı.
+
+---
+
+### 2027-01-01 — Faz 3C — Web Görsel İyileştirme, TR/EN Dil Desteği ve Seed Düzeltmesi
+
+#### Kritik Promptlar
+```text
+ScreenClipboardAssistant v3.0.0 için Faz 3C (Web arayüzü görsel zenginleştirme, TR/EN dil desteği, gerçek uygulama simgesi ve DatabaseSeeder düzeltmesi) değişikliklerini .agents/rules/ kurallarına uyarak doğrudan uygula.
+
+ÖNEMLİ — ARA ONAY İÇİN DURMA VE /teamwork BAŞLATMA:
+Doğrudan uygula, derle, test et ve sonucu raporla (yalnızca terminal komutları için standart izin isteyebilirsin).
+
+Kritik Sınırlar:
+- `web/` klasörü sıfır build aracı ve sıfır `node_modules` (saf HTML5/CSS3/ES6) olarak kalacak; harici CDN ikon/CSS kütüphanesi ekleme.
+- `web/` içinde `innerHTML`, `outerHTML`, `document.write` veya `eval(` KULLANMA; tüm dinamik metinleri `textContent` ve güvenli DOM düğümleriyle oluştur.
+- WinForms projesine (`ScreenClipboardAssistant.csproj`) yeni NuGet ekleme ve `EnsureCreated()` kullanma.
+- Yeni EF Core migration üretmeden, mevcut veritabanı şemasını koruyarak ilerle.
+
+Yapılacaklar:
+
+1. Gerçek Uygulama Simgesi (`web/`):
+   - Proje deposundaki `assets/`, `Package/` veya `Properties/` altındaki mevcut uygulama simgesini (en net PNG/ICO) bul ve `web/` klasörüne kopyala (Vercel Root Directory `web` olduğu için `../assets/...` göreceli yolu çalışmaz).
+   - Header'daki düz mavi "SCA" kutusunu bu gerçek simgeyle değiştir.
+   - `web/index.html` içine favicon ve Apple touch icon bağlantılarını ekle; `web/manifest.webmanifest` ikon listesini bu yeni dosya yoluna göre güncelle.
+
+2. Türkçe / İngilizce (TR | EN) Dil Desteği (`web/`):
+   - Header'da tema değiştirme butonunun hemen yanına koyu/açık tema uyumlu, sade bir `TR | EN` dil geçiş düğmesi ekle.
+   - Tüm arayüz metinlerini (başlıklar, sekmeler, butonlar, form etiketleri, placeholder'lar, rozetler, durum/hata mesajları, boş durum metinleri, modal başlıkları ve giriş/kayıt ekranı) kapsayan düzenli bir sözlük yapısı ekle (örn. `web/i18n.js` veya `web/app.js` içinde).
+   - Varsayılan dil `tr` olsun, kullanıcı seçimi `localStorage` içinde saklansın ve sayfa yenilenmeden tüm görünüm (ve `document.documentElement.lang`) anında güncellensin.
+
+3. Görsel Zenginleştirme (`web/styles.css`, `web/index.html`, `web/app.js`):
+   - Saf siyah / koyu gri ağırlıklı minimalist ve yüksek kontrastlı estetiği koru (abartılı neon veya renk karmaşası yapma); açık temanın da aynı özenle dengeli kalmasını sağla.
+   - Görsel hiyerarşi ve derinlik ekle: üst bölümde çok hafif bir ortam ışıması, daha rafine kart kenarlıkları, yumuşak hover vurguları, dengeli boşluklar ve daha keskin tipografi hiyerarşisi.
+   - Sekmelere (`Kayıtlarım`, `Yeni Kayıt`, `Prompt Şablonları`, `Admin Paneli`), temel butonlara (yenile, ara, filtrele, tema, dil, çıkış, kopyala, sil, detay aç) ve boş durumlara harici kütüphane olmadan hafif, satır içi (inline) SVG ikonlar ekle.
+   - Rozetleri (`Global`, `Kişisel`, `FileText`, `ClipboardText`, `ScreenSnip`, `AI Analizi Var`) yumuşak yarı saydam arka planlı ve ince kenarlıklı modern hap (pill) tasarımına geçir.
+   - Kart özetlerinde ve detay modalında geçen `[REDACTED: ...]` etiketlerini `innerHTML` kullanmadan (metni parçalayıp `document.createTextNode` ve `span` düğümleri üreterek) hafif vurgulu monospace etiketler olarak göster.
+   - Header veya alt bilgi alanına API bağlantı durumunu gösteren küçük ve sade bir durum göstergesi ekle.
+   - `%100` yakınlaştırmada masaüstünde ferah, `375px–390px` mobil ekranlarda sıfır yatay taşmalı responsive düzeni koru.
+
+4. Başlangıç Verileri (DatabaseSeeder) ve Şablon Dili:
+   - `DatabaseSeeder` içindeki 3 yerleşik global prompt şablonunu ("Explain Error or Code Snippet", "Extract Structured Table", "Summarize & Extract Key Points") doğal Türkçe başlık ve prompt metinleriyle güncelle.
+   - Canlı Neon PostgreSQL veritabanı zaten seed edildiği için `DatabaseSeeder` idempotent kalacak şekilde, `IsGlobal == true` olan ve eski İngilizce başlıklarla birebir eşleşen mevcut kayıtlar varsa başlangıçta bunları yeni Türkçe hâlleriyle güncelle (yeni kopya oluşturma).
+   - `Vendor Payment Summary` örnek kaydındaki açık `TR330006100519786457841326` IBAN'ını ve `ops@example.org` adresini `PrivacyGuard` üzerinden maskele; veritabanında bu kayıt hâlâ maskesiz duruyorsa başlangıçta bir kez `RedactedOcrText` alanını maskeli hâliyle güncelle.
+   - Web tarafında yalnızca bu 3 yerleşik global şablon için hafif bir istemci çeviri eşlemesi ekle: kullanıcı dili `EN` yaptığında bu 3 varsayılan şablon İngilizce görünsün, kullanıcıların kendi eklediği şablonlar ise yazıldığı dilde kalsın.
+
+5. Doğrulama ve `PROMPTS.md`:
+   - Eski İngilizce şablon başlıklarını veya `Vendor Payment Summary` maskesiz metnini kontrol eden mevcut birim/entegrasyon testi varsa güncelle.
+   - `dotnet build ScreenClipboardAssistant.sln` (6/6 proje 0 hata) ve `dotnet test tests/ScreenClipboardAssistant.Tests/ScreenClipboardAssistant.Tests.csproj` çalıştır; tüm testlerin geçtiğini doğrula.
+   - `PROMPTS.md` sonuna `2027-01-01` tarihiyle "Faz 3C — Web Görsel İyileştirme, TR/EN Dil Desteği ve Seed Düzeltmesi" kaydını, gönderdiğim bu promptun birebir tam hâliyle ekle.
+```
+
+#### Kullanılan Slash Command'lar
+- Bu fazda slash command kullanılmadı; doğrudan oturum üzerinden uçtan uca geliştirme, hata giderme ve doğrulama yapıldı.
+
+#### Çıktı Özeti
+- **Gerçek Uygulama Simgesi (`web/`):** Kök dizindeki `app.ico` dosyası `web/app.ico` olarak kopyalandı ve 256x256 `web/app-icon.png` üretildi. Header'daki "SCA" kutusu gerçek simgeyle değiştirildi; favicon, Apple touch icon ve `web/manifest.webmanifest` ikon listesi güncellendi.
+- **TR | EN Dil Desteği (`web/i18n.js`, `web/app.js`, `web/index.html`):** Header'a `TR | EN` dil geçiş düğmesi ve eksiksiz TR/EN sözlüğü eklendi (`localStorage` kalıcı, `document.documentElement.lang` ve tüm görünüm anlık güncellenir). Yalnızca 3 yerleşik global şablon için istemci tarafı EN eşlemesi eklendi; kullanıcı şablonları yazıldığı dilde bırakıldı.
+- **Görsel Zenginleştirme (`web/styles.css`, `web/index.html`, `web/app.js`):** Saf siyah/koyu gri minimalist koyu tema ve dengeli açık tema, üst bölümde hafif ortam ışıması, rafine kart kenarlıkları/hover vurguları, satır içi (inline) SVG ikonlar, yarı saydam pill rozetler, `document.createTextNode` + `span.redacted-chip` ile güvenli `[REDACTED: ...]` vurguları, detay modalında kopyala butonları ve header'da canlı API bağlantı durum göstergesi eklendi (`innerHTML` kullanımı: 0).
+- **DatabaseSeeder ve PrivacyGuard Düzeltmesi:** `DatabaseSeeder` içindeki 3 yerleşik global şablon Türkçeye geçirildi ve canlı DB'deki eski İngilizce başlıkları çift kayıt oluşturmadan güncelleyen idempotent yapı eklendi. `Vendor Payment Summary` kaydındaki IBAN/e-posta maskelemesini engelleyen iki gerçek regex hatası (`PrivacyGuardService` içindeki greedy IBAN eşleşmesi ve cümle sonu noktalı e-posta negatif lookahead hatası) düzeltildi; mevcut DB'de maskesiz kalmış `Vendor Payment Summary` kaydını başlangıçta bir kez maskeleyen idempotent güncelleme eklendi.
+- **Doğrulama:** `dotnet build ScreenClipboardAssistant.sln` tüm 6 projede **0 uyarı / 0 hata**; `dotnet test` **96/96 geçti**; statik kontroller (`innerHTML`, `EnsureCreated`, WinForms NuGet) **0 ihlal** ile doğrulandı.
+
+#### Manuel Müdahaleler / Düzeltmeler
+- `DatabaseSeeder` entegrasyon testi sırasında `PrivacyGuardService` içindeki iki gerçek regex sınır hatası yakalandı: (1) boşluklu/boşluksuz IBAN regex'inin cümle ortasında takip eden kelimeleri yutması ve (2) e-posta regex'inin cümle sonu noktasını (`.`) negatif lookahead ile reddetmesi. İki regex de düzeltilerek hem birim hem entegrasyon testleriyle doğrulandı.
+
+---
+
+### 2027-01-01 — Faz 3D — Örnek Kayıt Yerelleştirme, Masaüstü Yerleşim ve Görsel Doku İyileştirmesi
+
+#### Kritik Promptlar
+```text
+ScreenClipboardAssistant v3.0.0 için Faz 3D (örnek kayıtların ve kaynak rozetlerinin TR/EN yerelleştirmesi, arama kutusu ikon çakışmasının giderilmesi ve masaüstü yerleşim + görsel doku iyileştirmesi) değişikliklerini .agents/rules/ kurallarına uyarak doğrudan uygula.
+
+ÖNEMLİ — ARA ONAY İÇİN DURMA VE /teamwork BAŞLATMA:
+Doğrudan uygula, derle, test et ve sonucu raporla (yalnızca terminal komutları için standart izin isteyebilirsin).
+
+Kritik Sınırlar:
+- `web/` klasörü sıfır build aracı, sıfır `node_modules` ve harici CDN olmadan saf HTML5/CSS3/ES6 kalacak.
+- `web/` içinde `innerHTML`, `outerHTML`, `document.write` veya `eval(` KULLANMA; tüm dinamik içerikleri `textContent` ve güvenli DOM düğümleriyle oluştur.
+- `web/config.js` içindeki mevcut canlı Render URL'sine dokunma.
+- WinForms projesine (`ScreenClipboardAssistant.csproj`) yeni NuGet ekleme, `EnsureCreated()` kullanma ve yeni EF Core migration üretme.
+
+Yapılacaklar:
+
+1. Örnek Kayıtların Türkçeleştirilmesi ve Idempotent Güncelleme (`DatabaseSeeder.cs`):
+   - `DatabaseSeeder` içindeki 3 başlangıç kaydının (`Vendor Payment Summary`, `API Configuration Diagnostic`, `Sprint Planning Action Items`) başlık, OCR metni (maskeli hâliyle `PrivacyGuard` üzerinden), `PromptUsed` ve `AnalysisResult` alanlarını doğal Türkçe içeriklerle güncelle (ör. `Tedarikçi Ödeme Özeti`, `API Yapılandırma Tanılaması`, `Sprint Planlama Aksiyon Maddeleri`).
+   - Canlı Neon PostgreSQL veritabanı zaten seed edildiği için `DatabaseSeeder` idempotent kalacak şekilde, eski İngilizce başlıklarla birebir eşleşen mevcut başlangıç kayıtları varsa yeni kopya oluşturmadan bunları Türkçe hâlleriyle güncelle ve `RedactedOcrText` alanlarının `PrivacyGuard` ile maskeli kalmasını sağla.
+   - `SeedAdmin` ve `SeedUser` için görünen adlar ("System Administrator" vb.) varsa bunları da Türkçe varsayılana uyumlu hâle getir (veya mevcut seed kaydını idempotent güncelle).
+
+2. Web İstemcisinde Eksik TR/EN Çevirileri (`web/i18n.js`, `web/app.js`):
+   - Kaynak türü rozetlerini ve `Kaynak Türü` filtre dropdown seçeneklerini aktif dile göre yerelleştir:
+     - `FileText`: TR `Dosya Metni` / EN `File Text`
+     - `ClipboardText`: TR `Pano Metni` / EN `Clipboard Text`
+     - `ScreenSnip`: TR `Ekran Kesiti` / EN `Screen Snip`
+   - Yalnızca 3 yerleşik başlangıç kaydı için (`Tedarikçi Ödeme Özeti`, `API Yapılandırma Tanılaması`, `Sprint Planlama Aksiyon Maddeleri` — ve varsa eski İngilizce karşılıkları) tıpkı yerleşik şablonlarda olduğu gibi hafif bir istemci tarafı TR/EN görünüm eşlemesi ekle. Kullanıcı dili `EN` yaptığında bu 3 örnek kayıt (başlık, özet, prompt, analiz) İngilizce görünsün; kullanıcıların kendi eklediği kayıtlar ise yazıldığı dilde kalsın.
+   - Header'daki `TR | en` dil düğmesinde her iki kodu da büyük harfle (`TR | EN`) göster; aktif dili belirgin vurguyla, pasif dili daha düşük opaklıkla ayır. Rol etiketini (`Admin` / `User`) de aktif dile göre yerelleştir.
+
+3. Arama Kutusu İkon Çakışması ve Küçük UI Düzeltmeleri (`web/styles.css`):
+   - **Ara** giriş kutusundaki büyüteç SVG ikonunun yer tutucu metnin (`Başlık, OCR metni veya analiz...`) üzerine binmesini düzelt; input için yeterli `padding-left` (ikonun genişliğine göre yaklaşık `2.4rem`–`2.6rem`) ve dikey ortalama (`top: 50%; transform: translateY(-50%); pointer-events: none;`) uygula.
+
+4. Masaüstü Yerleşim Genişletme ve Tasarım Diline Uygun Kenar Görselleri (`web/index.html`, `web/styles.css`, `web/app.js`):
+   - Header'ın iç kapsayıcısı ile ana çalışma alanını aynı `max-width: 1440px` (`width: min(1440px, 95vw)`) çizgisine hizala; içerik geniş ekranda dar bir orta şeride sıkışmasın.
+   - **Giriş yapılmış masaüstü düzeni (`>= 1080px`):**
+     - Üstteki 4 sekmeyi (`Kayıtlarım`, `Yeni Kayıt`, `Prompt Şablonları`, `Admin Paneli`) sol tarafta sabit genişlikli (`240px`), ince kenarlıklı şık bir **yan menüye (sidebar)** taşı.
+     - Yan menünün altına yalnızca mevcut API yanıtından gelen gerçek verilerle beslenen (sahte sayı/grafik olmadan) sade bir **Hızlı Özet** kartı (Toplam Kayıt, AI Analizli Kayıt, Maskeli Etiket veya Aktif Görünüm bilgisi) ve açılır `API Bağlantı Ayarı` bölümünü yerleştir.
+     - Ana içerik alanındaki kart ızgarasını geniş masaüstünde (`>= 1320px`) **3 sütun**, orta ekranda (`768px–1319px`) **2 sütun**, mobilde **1 sütun** olacak şekilde ayarla.
+     - `1080px` altında (tablet ve `375px–390px` mobil) yan menü otomatik olarak tekrar temiz yatay sekme çubuğuna dönüşsün; sıfır yatay taşma korunsun.
+   - **Masaüstü arka plan ve dış kenar atmosferi (saf CSS, `pointer-events: none`, `aria-hidden="true"`, mobilde gizli):**
+     - Saf siyah/koyu gri arka plan (ve dengeli açık tema) üzerine `mask-image: radial-gradient(...)` ile kenarlara doğru yumuşakça sönen çok düşük opaklıklı bir **hassas nokta ızgarası (dot-grid)** ekle.
+     - Sol ve sağ dış kenarlara çok hafif, dikkat dağıtmayan ortam ışıması (sol kenarda uygulama ikonundan gelen koyu mavi, sağ kenarda `[REDACTED]` rozetleriyle uyumlu çok soluk kehribar/indigo; opaklık `%4–%8` aralığında) ekle.
+     - Geniş ekranlarda (`>= 1280px`) dış çalışma alanı sınırlarında çok ince `1px` dikey kılavuz çizgileri ve ekran kesiti alma (snipping) kimliğini yansıtan zarif, minimal köşe vizör işaretleri (`┌ ┐ └ ┘`) ekle; içerik okunabilirliğini asla azaltmasın.
+     - Giriş ekranında da aynı arka plan atmosferini ve hafif bir merkez derinliğini koru.
+
+5. Doğrulama ve `PROMPTS.md`:
+   - Eski İngilizce örnek kayıt başlıklarını/metinlerini kontrol eden mevcut birim veya entegrasyon testi varsa güncelle; `PrivacyGuard` maskeleme ve idempotent seed dönüşüm testlerinin geçtiğinden emin ol.
+   - `dotnet build ScreenClipboardAssistant.sln` (6/6 proje, 0 hata) ve `dotnet test tests/ScreenClipboardAssistant.Tests/ScreenClipboardAssistant.Tests.csproj` çalıştır.
+   - `PROMPTS.md` sonuna `2027-01-01` tarihiyle "Faz 3D — Örnek Kayıt Yerelleştirme, Masaüstü Yerleşim ve Görsel Doku İyileştirmesi" kaydını, gönderdiğim bu promptun birebir tam hâliyle ekle (özetleme). Ayrıca `PrivacyGuardService` içindeki iki gerçek regex sınır hatasının Faz 3C sırasında canlı seed verisi incelenirken yakalanıp testle sabitlendiğini manuel müdahaleler/notlar kısmında kısaca belirt.
+```
+
+#### Kullanılan Slash Command'lar
+- Bu fazda slash command kullanılmadı; doğrudan oturum üzerinden uçtan uca geliştirme ve doğrulama yapıldı.
+
+#### Çıktı Özeti
+- **DatabaseSeeder Örnek Kayıt ve Kullanıcı Yerelleştirmesi:** 3 başlangıç kaydı (`Tedarikçi Ödeme Özeti`, `API Yapılandırma Tanılaması`, `Sprint Planlama Aksiyon Maddeleri`) ve varsayılan `SeedAdmin`/`SeedUser` görünen adları (`Sistem Yöneticisi`, `Standart Kullanıcı`) Türkçeleştirildi; canlı Neon PostgreSQL veritabanındaki eski İngilizce kayıtları çift kayıt oluşturmadan güncelleyen ve `PrivacyGuard` maskelemesini garanti eden idempotent akış eklendi.
+- **Web TR/EN Çeviri Tamamlama (`web/i18n.js`, `web/app.js`):** Kaynak türü rozetleri ve filtre seçenekleri (`Dosya Metni` / `File Text`, `Pano Metni` / `Clipboard Text`, `Ekran Kesiti` / `Screen Snip` vb.), rol etiketleri (`Yönetici`/`Admin`, `Kullanıcı`/`User`), 3 yerleşik başlangıç kaydı için istemci tarafı TR/EN görünüm eşlemesi ve büyük harfli `TR | EN` vurgulu dil geçişi eklendi.
+- **Arama Kutusu İkon Düzeltmesi & Geniş Masaüstü Sidebar (`web/styles.css`, `web/index.html`, `web/app.js`):** Arama kutusundaki büyüteç ikonunun yer tutucu metne binme sorunu kural sırası ve `padding-left: 2.55rem` + dikey ortalama ile çözüldü. Header ve çalışma alanı `min(1440px, 95vw)` hizasına genişletildi; `>= 1080px` ekranlarda `240px` sol yan menü + gerçek API verisiyle beslenen **Hızlı Özet** kartı + açılır `API Bağlantı Ayarı`, `>= 1320px` 3 sütun / `768px–1319px` 2 sütun / mobil 1 sütun kart ızgarası eklendi.
+- **Masaüstü Atmosfer & Görsel Doku:** `pointer-events: none`, `aria-hidden="true"` ve mobilde gizli saf CSS katmanlarıyla radyal sönümlü nokta ızgarası (`dot-grid`), sol mavi / sağ kehribar çok hafif kenar ışımaları (`%4–%8`) ve `>= 1280px` ekranlarda `1px` dikey kılavuzlar + minimal köşe vizör işaretleri (`┌ ┐ └ ┘`) eklendi.
+- **Doğrulama:** `dotnet build ScreenClipboardAssistant.sln` tüm 6 projede **0 uyarı / 0 hata**; `dotnet test` **96/96 geçti**; statik kontroller (`innerHTML`, `EnsureCreated`, WinForms NuGet) **0 ihlal** verdi.
+
+#### Manuel Müdahaleler / Düzeltmeler
+- Faz 3C sırasında canlı seed verisi incelenirken yakalanan `PrivacyGuardService` içindeki iki gerçek regex sınır hatası (cümle ortasında IBAN greedy eşleşmesi ve cümle sonu noktalı e-posta negatif lookahead hatası) düzeltilip birim ve entegrasyon testleriyle sabitlendi; Faz 3D'de yeni Türkçe başlangıç kayıtlarının tamamı da bu koruma ve idempotent seed dönüşüm testi altında doğrulandı.
+- `web/styles.css` içinde genel `input[type="search"]` kuralının `.input-with-icon input` sol dolgusunu ezdiği tespit edilerek kural sırası ve özgüllüğü düzeltildi.
+
+---
+
+### 2027-01-01 — Faz 3E — İmleç Işıltısı, Mikro-Etkileşimler ve Web UI Cilası
+
+#### Kritik Promptlar
+```text
+ScreenClipboardAssistant v3.0.0 için Faz 3E (Web arayüzüne masaüstü uygulamasıyla uyumlu imleç ışıltısı/iz efekti, mikro-etkileşimler ve küçük görsel cilalar) değişikliklerini .agents/rules/ kurallarına uyarak doğrudan uygula.
+
+ÖNEMLİ — ARA ONAY İÇİN DURMA VE /teamwork BAŞLATMA:
+Doğrudan uygula ve sonucu raporla (yalnızca terminal komutları için standart izin isteyebilirsin).
+
+Kritik Sınırlar:
+- YALNIZCA `web/` klasörü ve `PROMPTS.md` güncellenecek; backend (`src/`), testler (`tests/`), WinForms (`ScreenClipboardAssistant.csproj`, `UI/`, `Forms/`) ve `web/config.js` dosyalarına DOKUNMA.
+- `web/` klasörü sıfır build aracı, sıfır `node_modules` ve harici CDN olmadan saf HTML5/CSS3/ES6 kalacak.
+- `web/` içinde `innerHTML`, `outerHTML`, `document.write` veya `eval(` KULLANMA; tüm dinamik içerikleri ve toast/SVG öğelerini güvenli DOM düğümleriyle ve `textContent` ile oluştur.
+
+Yapılacaklar:
+
+1. Masaüstü Uygulamasıyla Uyumlu İmleç Işıltısı ve İz Efekti (`web/styles.css`, `web/app.js`, `web/index.html`):
+   - Önce `UI/` veya `Forms/` altındaki WinForms kodlarına kısaca göz atıp masaüstü uygulamasındaki imleç ışıltısı/glow efektinin renk tonunu ve yumuşaklığını referans al (kodları değiştirme).
+   - Yalnızca fare/ince işaretçi destekleyen cihazlarda (`@media (hover: hover) and (pointer: fine)`) ve `prefers-reduced-motion: no-preference` koşulunda çalışan, `pointer-events: none` ve `aria-hidden="true"` üç uyumlu katman ekle:
+     a. **Arka plan ışıltısı (spotlight):** İmleç hareket ettikçe `--mx` ve `--my` CSS değişkenlerini `requestAnimationFrame` (veya hafif `lerp` yumuşatması) ile güncelleyerek saf siyah arka plandaki nokta ızgarasını imlecin çevresinde çok hafif ve akıcı biçimde aydınlat (koyu temada çok soluk mavi/indigo, açık temada çok hafif gölge/mavi; abartılı neon yapma).
+     b. **Yumuşak imleç izi (trail):** İmleç hızla hareket ettiğinde arkasından çok ince, hafifçe gecikerek takip eden ve durduğunda/pencereden çıkınca yumuşakça sönen minimal bir ışıltı halesi ekle (ağır DOM üretme; en fazla sabit 1–2 `transform: translate3d(...)` katmanı veya hafif bir `<canvas>` ile 60fps koru).
+     c. **Kart kenarı parlaması (Fluent Reveal):** Kayıt kartları, şablon kartları ve yan menü kutularının üzerine gelindiğinde, o kartın içindeki göreceli imleç konumuna (`--cx`, `--cy`) göre kenarlıkta ve yüzeyde çok zarif bir ışık yansıması oluşsun.
+
+2. Mikro-Etkileşimler ve Kullanılabilirlik (`web/index.html`, `web/styles.css`, `web/app.js`, `web/i18n.js`):
+   - **Hızlı Kopyala butonu:** Her kayıt kartında `Detayı Aç` butonunun yanına küçük, yalnızca ikonlu (tooltip/`aria-label` destekli) bir "Metni Kopyala" butonu ekle; tıklandığında `navigator.clipboard.writeText` ile kartın maskeli OCR metnini kopyalasın.
+   - **Toast bildirimi:** Sağ altta (mobilde alt ortada) kopyalama, kayıt ekleme, silme ve ayar güncelleme işlemlerinde yumuşakça belirip `2.5s` sonra kaybolan, `role="status"` ve `aria-live="polite"` destekli minimalist bir toast sistemi ekle (`web/i18n.js` içinde TR/EN metinleriyle).
+   - **Klavye kısayolu (`/`):** Arama kutusunun sağ içine küçük, soluk bir `/` tuş ipucu (`<kbd>`) yerleştir. Kullanıcı bir `<input>` veya `<textarea>` içinde değilken `/` tuşuna basarsa arama kutusuna odaklansın; arama kutusundayken `Escape` basarsa odak çıksın/temizlensin.
+   - **Sakin animasyonlar:** `API Çevrimiçi` yeşil noktasına yavaş bir pulse halkası; kart listesi ve görünüm geçişlerine hafif `fade-up` (kart başına `30–40ms` kademeli gecikme); `[REDACTED: ...]` etiketlerine ince hover vurgusu ekle.
+
+3. Küçük Görsel Cilalar (`web/styles.css`, `web/index.html`, `web/i18n.js`):
+   - Sol yan menüdeki `API Bağlantı Ayarı` (`<details>`) kutusunun üst kısmında görünen fazladan boşluk/üst çizgiyi temizle; kutu dikeyde dengeli ve diğer yan menü kartlarıyla uyumlu dursun.
+   - Çalışma alanının en altına (`min-height` ile alt kenara oturan, kayıt çoksa doğal olarak aşağı itilen) çok sade, tek satırlık bir alt bilgi (footer) ekle (TR/EN destekli; ör. solda `ScreenClipboardAssistant v3.0.0 · Gizlilik Kalkanı`, sağda `Arama için /`).
+   - Tüm yeni öğelerin hem koyu hem açık temada, hem de `375px–390px` mobil ekranlarda sıfır yatay taşmayla temiz göründüğünü doğrula.
+
+4. Doğrulama ve `PROMPTS.md`:
+   - `web/` içinde `innerHTML`, `outerHTML`, `document.write`, `eval(` olmadığını ve `web/config.js` dosyasının değişmediğini doğrula.
+   - `PROMPTS.md` sonuna `2027-01-01` tarihiyle "Faz 3E — İmleç Işıltısı, Mikro-Etkileşimler ve Web UI Cilası" kaydını, gönderdiğim bu promptun birebir tam hâliyle ekle (özetleme).
+```
+
+#### Kullanılan Slash Command'lar
+- Bu fazda slash command kullanılmadı; doğrudan oturum üzerinden yalnızca `web/` ve `PROMPTS.md` güncellendi.
+
+#### Çıktı Özeti
+- **Masaüstü Uyumlu İmleç Işıltısı, İz ve Fluent Reveal:** `UI/CursorTrailManager.cs` içindeki `#3B82F6` / `#2563EB` renk tonu ve düşük opaklık (`<= 0.11`) referans alınarak yalnızca `@media (hover: hover) and (pointer: fine)` + `prefers-reduced-motion: no-preference` altında çalışan nokta ızgarası spotlight (`--mx`, `--my`), 2 sabit `translate3d` katmanlı `lerp` imleç izi (durunca ~280ms sonra sönüp `rAF` durdurur) ve kartlarda göreceli (`--cx`, `--cy`) Fluent Reveal kenar/yüzey parlaması eklendi.
+- **Mikro-Etkileşimler:** Her kayıt kartında ikonlu **Hızlı Kopyala** butonu, sağ altta (mobilde alt ortada) `2.5s` ömürlü `role="status"` / `aria-live="polite"` toast bildirim sistemi, arama kutusunda `/` klavye kısayolu + `Escape` temizleme/çıkış, `API Çevrimiçi` yeşil noktasında sakin pulse halkası, kartlarda kademeli `fade-up` (`35ms`) ve `[REDACTED: ...]` hover vurgusu eklendi.
+- **Görsel Cilalar:** Sol yan menüdeki `API Bağlantı Ayarı` (`<details>`) üst çizgi/boşluk hizası düzeltildi ve çalışma alanı altına TR/EN destekli tek satırlık sade footer eklendi.
+- **Doğrulama:** `web/` içinde `innerHTML`/`outerHTML`/`document.write`/`eval(` **0 eşleşme**; `web/config.js`, backend, testler ve WinForms dosyalarının değişmediği `git status -s` ile doğrulandı.
+
+#### Manuel Müdahaleler / Düzeltmeler
+- `web/styles.css` içinde `.api-override-box` genel kuralının `.sidebar-api-details` üst çizgisini ezmesi daha özgül `.sidebar-api-card .api-override-box.sidebar-api-details` seçicisiyle giderildi.
+
+---
+
+### 2027-01-01 — Faz 3F — Merge Öncesi Son Denetim (`/grill-me`) ve v3.0.0 Teslim Cilası
+
+#### Kritik Promptlar
+```text
+/grill-me  ScreenClipboardAssistant v3.0.0 projesini `feat/v3-fullstack` dalından `main` dalına birleştirmeden ve teslim etmeden önce uçtan uca sorgula.
+
+Şu anki durum:
+- Backend (.NET 9 API + Infrastructure + Application + Domain): Neon PostgreSQL + Render Docker üzerinde canlı (`https://screenclipboardassistant.onrender.com`).
+- WinForms (.NET 11, kök dizinde, 0 harici NuGet): Yerleşik `HttpClient` + DPAPI ile isteğe bağlı manuel bulut senkronizasyonu eklendi.
+- Web (`web/`, saf HTML5/CSS3/ES6, 0 build/node_modules): Vercel üzerinde canlı (`https://screenclipboardassistant.vercel.app`), TR/EN, koyu/açık tema, imleç ışıltısı ve `textContent` XSS koruması tamam.
+- Derleme/test: 6/6 proje 0 hata, 96/96 test geçiyor.
+
+Odaklanmanı istediğim alanlar:
+1. Güvenlik ve gizlilik: CORS, JWT, DPAPI, `PrivacyGuardService` (IBAN/e-posta/telefon/API anahtarı), `EnsureCreated()` yasağı, hardcode sır veya DB dosyası sızıntısı.
+2. Mimari ve teslim hijyeni: `ScreenClipboardAssistant.csproj` kök dizinde ve 0 NuGet mı, `main`'e merge sonrası Render/Vercel'de kırılacak bir yol/ayar var mı, gereksiz/artık dosya duruyor mu?
+3. Hata/uç durumlar: API uyurken (Render cold start 50sn) WinForms veya Web donuyor/çöküyor mu, 401/süresi dolmuş token akışı temiz mi?
+4. Dokümantasyon: `README.md` ve `PROMPTS.md` değerlendirme/sunum için neleri eksik bırakıyor?
+
+Şimdilik kod dosyalarında değişiklik YAPMA; yalnızca bulguları öncelik sırasına göre (Kritik / Orta / Düşük) listele ve kısa, net karar soruları sor.
+```
+
+#### Kullanılan Slash Command'lar
+- `/grill-me` — `feat/v3-fullstack` → `main` birleştirmesi öncesi güvenlik, teslim hijyeni, Render cold start uç durumları ve dokümantasyon eksiklerini sorgulayıp karar ağacıyla son cila kapsamını netleştirme.
+
+#### Çıktı Özeti
+- **WinForms `PrivacyGuardService` Senkronizasyonu:** Faz 3C'de API tarafında giderilen IBAN (cümle ortası greedy eşleşme) ve e-posta (cümle sonu nokta negatif lookahead) regex sınır hataları WinForms `Services/PrivacyGuardService.cs` içine de birebir uygulandı.
+- **Render Cold Start (~50sn) Dayanıklılığı:** WinForms `Services/CloudSyncService.cs` `HttpClient` zaman aşımı `25sn` → `65sn` olarak güncellendi; Web istemcisinde (`web/app.js`, `web/i18n.js`) ilk `/health` kontrolü 4,5 saniyeyi aşarsa header durum göstergesinde TR/EN `"API uyanıyor (~30-50sn)"` / `"Waking API (~30-50s)"` bilgilendirmesi eklendi.
+- **Sürüm, Hijyen ve v3.0.0 `README.md`:** Kullanıcı onayıyla `ScreenClipboardAssistant.csproj` sürümü `3.0.0` yapıldı (TFM `net11.0-windows10.0.19041.0` ve 0 NuGet korundu), çalışma dizinindeki yerel `screenclipboard.db` / `screenclipboard.dev.db` artıkları temizlendi ve `README.md` canlı Render/Vercel linkleri, Mermaid mimari diyagramı, kurulum/test komutları ve ortam değişkenleriyle v3.0.0 seviyesine güncellendi.
+- **Doğrulama:** `dotnet build ScreenClipboardAssistant.sln` **6/6 proje, 0 uyarı / 0 hata**; `dotnet test` **96/96 geçti**; statik güvenlik ve git hijyen kontrolleri temiz tamamlandı.
+
+#### Manuel Müdahaleler / Düzeltmeler
+- `/grill-me` oturumunda tüm son cila maddeleri (WinForms `PrivacyGuardService` senkronu, 65sn cold-start timeout + Web uyanma göstergesi, canlı linkli v3.0.0 `README.md`, `<Version>3.0.0</Version>` ve yerel `*.db` temizliği) onaylandı; git commit, `main`'e merge ve push işlemleri kullanıcı kontrolüne bırakıldı.

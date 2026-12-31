@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#070709">
+  <meta name="description" content="ScreenClipboardAssistant v3.0.0 — Mobil uyumlu bulut kayıt, şablon ve analiz arayüzü">
+  <title>ScreenClipboardAssistant — Bulut Web</title>
+  <link rel="icon" type="image/x-icon" href="./app.ico">
+  <link rel="icon" type="image/png" sizes="256x256" href="./app-icon.png">
+  <link rel="apple-touch-icon" href="./app-icon.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <!-- Subtle desktop-only background texture & snipping-inspired frame guides -->
+  <div class="bg-atmosphere" aria-hidden="true">
+    <div class="bg-dot-grid"></div>
+    <div class="bg-dot-spotlight"></div>
+    <div class="bg-edge-glow bg-edge-glow-left"></div>
+    <div class="bg-edge-glow bg-edge-glow-right"></div>
+    <div class="bg-frame-guides">
+      <span class="guide-corner guide-tl"></span>
+      <span class="guide-corner guide-tr"></span>
+      <span class="guide-corner guide-bl"></span>
+      <span class="guide-corner guide-br"></span>
+    </div>
+    <div id="cursorGlowTrail" class="cursor-glow cursor-glow-trail"></div>
+    <div id="cursorGlowPrimary" class="cursor-glow cursor-glow-primary"></div>
+  </div>
+  <div class="ambient-glow" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand-group">
+          <img src="./app-icon.png" alt="ScreenClipboardAssistant" class="brand-icon" width="38" height="38">
+          <div class="brand-meta">
+            <h1 class="brand-title">ScreenClipboardAssistant</h1>
+            <div class="brand-subrow">
+              <p class="brand-subtitle" data-i18n="brandSubtitle">v3.0.0 Bulut İstemcisi</p>
+              <span id="apiStatusPill" class="status-pill checking" title="API">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span id="apiStatusText" data-i18n="apiChecking">API kontrol ediliyor</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <span id="userChip" class="user-chip hidden"></span>
+
+          <button id="langToggleBtn" type="button" class="btn btn-ghost btn-sm lang-toggle" aria-label="TR / EN">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path>
+            </svg>
+            <span class="lang-pair">
+              <span id="langCodeTr" class="lang-code active">TR</span>
+              <span class="lang-sep" aria-hidden="true">|</span>
+              <span id="langCodeEn" class="lang-code muted">EN</span>
+            </span>
+          </button>
+
+          <button id="themeToggleBtn" type="button" class="btn btn-ghost btn-sm" aria-label="Tema Değiştir">
+            <svg id="themeIconSun" class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <svg id="themeIconMoon" class="icon hidden" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"></path>
+            </svg>
+            <span id="themeToggleText" data-i18n="themeLight">Açık Tema</span>
+          </button>
+
+          <button id="logoutBtn" type="button" class="btn btn-danger btn-sm hidden">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            <span data-i18n="logout">Çıkış</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div id="globalAlert" class="alert hidden" role="status" aria-live="polite"></div>
+
+    <!-- AUTH VIEW -->
+    <main id="authSection" class="container auth-container">
+      <section class="card auth-card">
+        <div class="segmented" role="tablist" aria-label="Auth">
+          <button id="tabLoginBtn" type="button" class="seg-btn active" role="tab" aria-selected="true" data-i18n="tabLogin">Giriş Yap</button>
+          <button id="tabRegisterBtn" type="button" class="seg-btn" role="tab" aria-selected="false" data-i18n="tabRegister">Kayıt Ol</button>
+        </div>
+
+        <form id="loginForm" class="stack-md" novalidate>
+          <div class="field">
+            <label for="loginEmail" data-i18n="emailLabel">E-posta</label>
+            <input id="loginEmail" type="email" autocomplete="email" data-i18n-placeholder="emailPlaceholder" placeholder="ornek@alanadi.com" required>
+          </div>
+          <div class="field">
+            <label for="loginPassword" data-i18n="passwordLabel">Şifre</label>
+            <input id="loginPassword" type="password" autocomplete="current-password" data-i18n-placeholder="passwordPlaceholder" placeholder="••••••••" required>
+          </div>
+          <button id="loginSubmitBtn" type="submit" class="btn btn-primary btn-full" data-i18n="loginSubmit">Giriş Yap</button>
+        </form>
+
+        <form id="registerForm" class="stack-md hidden" novalidate>
+          <div class="field">
+            <label for="registerDisplayName" data-i18n="displayNameLabel">Görünen Ad</label>
+            <input id="registerDisplayName" type="text" autocomplete="name" data-i18n-placeholder="displayNamePlaceholder" placeholder="Ad Soyad" minlength="2" maxlength="100" required>
+          </div>
+          <div class="field">
+            <label for="registerEmail" data-i18n="emailLabel">E-posta</label>
+            <input id="registerEmail" type="email" autocomplete="email" data-i18n-placeholder="emailPlaceholder" placeholder="ornek@alanadi.com" required>
+          </div>
+          <div class="field">
+            <label for="registerPassword" data-i18n="registerPasswordLabel">Şifre (en az 8 karakter, büyük/küçük harf ve rakam)</label>
+            <input id="registerPassword" type="password" autocomplete="new-password" data-i18n-placeholder="registerPasswordPlaceholder" placeholder="En az 8 karakter" minlength="8" required>
+          </div>
+          <button id="registerSubmitBtn" type="submit" class="btn btn-primary btn-full" data-i18n="registerSubmit">Hesap Oluştur</button>
+        </form>
+
+        <details class="api-override-box">
+          <summary data-i18n="apiOverrideSummary">API Sunucu Adresi (İsteğe Bağlı Değiştir)</summary>
+          <div class="stack-sm mt-sm">
+            <div class="field">
+              <label for="authApiUrlInput" data-i18n="apiBaseUrlLabel">API Base URL</label>
+              <input id="authApiUrlInput" type="url" placeholder="http://localhost:5000">
+            </div>
+            <div class="row-wrap">
+              <button id="authSaveApiUrlBtn" type="button" class="btn btn-secondary btn-sm" data-i18n="applyUrl">Adresi Uygula</button>
+              <button id="authResetApiUrlBtn" type="button" class="btn btn-ghost btn-sm" data-i18n="resetUrl">Varsayılana Dön</button>
+              <button id="authHealthBtn" type="button" class="btn btn-ghost btn-sm" data-i18n="testConnection">Bağlantıyı Test Et</button>
+            </div>
+          </div>
+        </details>
+      </section>
+    </main>
+
+    <!-- AUTHENTICATED WORKSPACE -->
+    <main id="workspaceSection" class="container workspace-container hidden">
+      <div class="workspace-layout">
+        <aside class="workspace-sidebar">
+          <nav class="main-nav" aria-label="Main Menu">
+            <button type="button" class="nav-btn active" data-view="captures">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                <path d="M7 9h10M7 13h7"></path>
+              </svg>
+              <span data-i18n="navCaptures">Kayıtlarım</span>
+            </button>
+
+            <button type="button" class="nav-btn" data-view="new-capture">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle>
+                <path d="M12 8v8M8 12h8"></path>
+              </svg>
+              <span data-i18n="navNewCapture">Yeni Kayıt</span>
+            </button>
+
+            <button type="button" class="nav-btn" data-view="templates">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="8" y1="13" x2="16" y2="13"></line>
+                <line x1="8" y1="17" x2="13" y2="17"></line>
+              </svg>
+              <span data-i18n="navTemplates">Prompt Şablonları</span>
+            </button>
+
+            <button id="adminNavBtn" type="button" class="nav-btn hidden" data-view="admin">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3l7 4v5c0 5-3.5 8-7 9-3.5-1-7-4-7-9V7l7-4z"></path>
+              </svg>
+              <span data-i18n="navAdmin">Admin Paneli</span>
+            </button>
+          </nav>
+
+          <section class="sidebar-summary-card" aria-label="Quick Overview">
+            <h2 class="sidebar-card-title" data-i18n="sidebarSummaryTitle">Hızlı Özet</h2>
+            <dl class="summary-list">
+              <div class="summary-row">
+                <dt data-i18n="sidebarStatTotal">Toplam Kayıt</dt>
+                <dd id="sidebarTotalCaptures">-</dd>
+              </div>
+              <div class="summary-row">
+                <dt data-i18n="sidebarStatAi">AI Analizli</dt>
+                <dd id="sidebarAiCaptures">-</dd>
+              </div>
+              <div class="summary-row">
+                <dt data-i18n="sidebarStatRedacted">Maskeli Etiket</dt>
+                <dd id="sidebarRedactedTags">-</dd>
+              </div>
+              <div class="summary-row">
+                <dt data-i18n="sidebarStatView">Aktif Görünüm</dt>
+                <dd id="sidebarActiveView">-</dd>
+              </div>
+            </dl>
+          </section>
+
+          <div class="sidebar-api-card">
+            <details class="api-override-box sidebar-api-details">
+              <summary><span data-i18n="footerApiSetting">API Bağlantı Ayarı</span></summary>
+              <p id="activeApiUrlLabel" class="muted-text api-url-preview mt-xs"></p>
+              <div class="stack-sm mt-sm">
+                <input id="workspaceApiUrlInput" type="url" placeholder="http://localhost:5000">
+                <div class="row-wrap">
+                  <button id="workspaceSaveApiUrlBtn" type="button" class="btn btn-secondary btn-sm flex-1" data-i18n="updateBtn">Güncelle</button>
+                  <button id="workspaceHealthBtn" type="button" class="btn btn-ghost btn-sm" data-i18n="healthTestBtn">/health Test</button>
+                </div>
+              </div>
+            </details>
+          </div>
+        </aside>
+
+        <div class="workspace-main">
+          <!-- VIEW: CAPTURES -->
+          <section id="view-captures" class="view-section stack-md">
+            <div class="card">
+              <div class="filter-grid">
+                <div class="field">
+                  <label for="captureSearchInput" data-i18n="searchLabel">Ara</label>
+                  <div class="input-with-icon input-with-kbd">
+                    <svg class="icon input-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <circle cx="11" cy="11" r="7"></circle>
+                      <line x1="20" y1="20" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input id="captureSearchInput" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="Başlık, OCR metni veya analiz...">
+                    <kbd class="search-kbd" aria-hidden="true">/</kbd>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="captureSourceFilter" data-i18n="sourceFilterLabel">Kaynak Türü</label>
+                  <select id="captureSourceFilter">
+                    <option value="" data-i18n="sourceAll">Tümü</option>
+                    <option value="ScreenSnip" data-i18n="sourceScreenSnip">Ekran Kesiti</option>
+                    <option value="ClipboardText" data-i18n="sourceClipboardText">Pano Metni</option>
+                    <option value="ClipboardImage" data-i18n="sourceClipboardImage">Pano Görseli</option>
+                    <option value="FileText" data-i18n="sourceFileText">Dosya Metni</option>
+                    <option value="FileImage" data-i18n="sourceFileImage">Görsel Dosyası</option>
+                    <option value="FilePdf" data-i18n="sourceFilePdf">PDF Dosyası</option>
+                    <option value="ApiUpload" data-i18n="sourceApiUpload">API Yüklemesi</option>
+                  </select>
+                </div>
+                <div class="filter-actions">
+                  <button id="captureFilterBtn" type="button" class="btn btn-primary">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                    </svg>
+                    <span data-i18n="filterBtn">Filtrele</span>
+                  </button>
+                  <button id="captureRefreshBtn" type="button" class="btn btn-secondary">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <polyline points="23 4 23 10 17 10"></polyline>
+                      <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                    </svg>
+                    <span data-i18n="refreshBtn">Yenile</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div id="capturesList" class="card-grid"></div>
+            <div id="capturesEmpty" class="empty-state hidden">
+              <svg class="empty-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                <path d="M7 9h10M7 13h6"></path>
+              </svg>
+              <strong data-i18n="capturesEmptyTitle">Eşleşen kayıt bulunamadı</strong>
+              <p class="muted-text" data-i18n="capturesEmptySub">Yeni bir bulut kaydı oluşturabilir veya filtrelerinizi temizleyebilirsiniz.</p>
+            </div>
+
+            <div id="capturesPagination" class="pagination hidden">
+              <button id="capturesPrevBtn" type="button" class="btn btn-secondary btn-sm" data-i18n="prevPage">Önceki</button>
+              <span id="capturesPageInfo" class="muted-text"></span>
+              <button id="capturesNextBtn" type="button" class="btn btn-secondary btn-sm" data-i18n="nextPage">Sonraki</button>
+            </div>
+          </section>
+
+          <!-- VIEW: NEW CAPTURE -->
+          <section id="view-new-capture" class="view-section stack-md hidden">
+            <div class="card">
+              <h2 class="section-title" data-i18n="newCaptureTitleHeading">Yeni Bulut Kaydı Oluştur</h2>
+              <p class="muted-text mb-md mt-xs" data-i18n="newCapturePrivacyNote">
+                Girilen OCR metni ve prompt, sunucu tarafındaki PrivacyGuard tarafından TCKN, IBAN, kredi kartı, API anahtarı ve iletişim bilgilerine karşı otomatik olarak maskelenir.
+              </p>
+
+              <form id="newCaptureForm" class="stack-md" novalidate>
+                <div class="two-col">
+                  <div class="field">
+                    <label for="newCaptureTitle" data-i18n="captureTitleLabel">Başlık *</label>
+                    <input id="newCaptureTitle" type="text" maxlength="200" data-i18n-placeholder="captureTitlePlaceholder" placeholder="Örn: Toplantı Notu veya Hata Ekranı" required>
+                  </div>
+                  <div class="field">
+                    <label for="newCaptureSource" data-i18n="captureSourceLabel">Kaynak Türü</label>
+                    <select id="newCaptureSource">
+                      <option value="ApiUpload" data-i18n="sourceApiUpload">API Yüklemesi</option>
+                      <option value="ScreenSnip" data-i18n="sourceScreenSnip">Ekran Kesiti</option>
+                      <option value="ClipboardText" data-i18n="sourceClipboardText">Pano Metni</option>
+                      <option value="ClipboardImage" data-i18n="sourceClipboardImage">Pano Görseli</option>
+                      <option value="FileText" data-i18n="sourceFileText">Dosya Metni</option>
+                      <option value="FileImage" data-i18n="sourceFileImage">Görsel Dosyası</option>
+                      <option value="FilePdf" data-i18n="sourceFilePdf">PDF Dosyası</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="newCaptureOcrText" data-i18n="captureOcrLabel">OCR / İçerik Metni</label>
+                  <textarea id="newCaptureOcrText" rows="5" maxlength="32000" data-i18n-placeholder="captureOcrPlaceholder" placeholder="Metni buraya yapıştırın (hassas veriler sunucuda otomatik maskelenir)..."></textarea>
+                </div>
+
+                <div class="two-col">
+                  <div class="field">
+                    <label for="newCaptureTemplateSelect" data-i18n="captureTemplateSelectLabel">Kayıtlı Şablon Seç (İsteğe Bağlı)</label>
+                    <select id="newCaptureTemplateSelect">
+                      <option value="" data-i18n="captureTemplateCustomOpt">Özel prompt yaz</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="newCaptureImageFile" data-i18n="captureImageLabel">Görsel Ekle (İsteğe Bağlı, PNG/JPG/WEBP, maks. 10 MB)</label>
+                    <input id="newCaptureImageFile" type="file" accept="image/png,image/jpeg,image/webp">
+                    <span id="newCaptureImageHint" class="muted-text"></span>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="newCapturePrompt" data-i18n="capturePromptLabel">Prompt / Analiz Talimatı</label>
+                  <textarea id="newCapturePrompt" rows="3" maxlength="4000" data-i18n-placeholder="capturePromptPlaceholder" placeholder="Örn: Önemli maddeleri özetle ve aksiyon listesi çıkar..."></textarea>
+                </div>
+
+                <label class="checkbox-row">
+                  <input id="newCaptureRunGemini" type="checkbox">
+                  <span data-i18n="captureRunGeminiLabel">Sunucuda Gemini AI analizi çalıştır (runGeminiAnalysis)</span>
+                </label>
+
+                <div class="row-wrap">
+                  <button id="newCaptureSubmitBtn" type="submit" class="btn btn-primary" data-i18n="captureSubmitBtn">Kaydı Gönder</button>
+                  <button id="newCaptureResetBtn" type="button" class="btn btn-ghost" data-i18n="captureResetBtn">Formu Temizle</button>
+                </div>
+              </form>
+
+              <div id="newCaptureResultBox" class="result-panel hidden mt-md">
+                <h3 class="subsection-title" data-i18n="captureCreatedHeading">Kayıt Oluşturuldu</h3>
+                <div id="newCaptureWarningBox" class="warning-banner hidden"></div>
+                <p id="newCapturePrivacyInfo" class="muted-text"></p>
+                <div id="newCaptureAnalysisWrap" class="hidden mt-sm">
+                  <div class="field-label" data-i18n="aiAnalysisHeading">AI Analiz Sonucu</div>
+                  <pre id="newCaptureAnalysisText" class="code-box"></pre>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- VIEW: PROMPT TEMPLATES -->
+          <section id="view-templates" class="view-section stack-md hidden">
+            <div class="card">
+              <h2 class="section-title mb-md" data-i18n="personalTemplateHeading">Yeni Kişisel Prompt Şablonu</h2>
+              <form id="personalTemplateForm" class="stack-md" novalidate>
+                <div class="field">
+                  <label for="personalTemplateTitle" data-i18n="templateTitleLabel">Şablon Başlığı *</label>
+                  <input id="personalTemplateTitle" type="text" maxlength="120" data-i18n-placeholder="personalTemplateTitlePlaceholder" placeholder="Örn: Haftalık Durum Özeti" required>
+                </div>
+                <div class="field">
+                  <label for="personalTemplateText" data-i18n="templateTextLabel">Prompt Metni *</label>
+                  <textarea id="personalTemplateText" rows="3" maxlength="4000" data-i18n-placeholder="personalTemplateTextPlaceholder" placeholder="İçeriği maddeler halinde özetle..." required></textarea>
+                </div>
+                <div>
+                  <button id="personalTemplateSubmitBtn" type="submit" class="btn btn-primary" data-i18n="addPersonalTemplateBtn">Kişisel Şablon Ekle</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="row-between">
+              <h2 class="section-title" data-i18n="accessibleTemplatesHeading">Erişilebilir Şablonlar</h2>
+              <button id="templatesRefreshBtn" type="button" class="btn btn-secondary btn-sm">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <polyline points="23 4 23 10 17 10"></polyline>
+                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                </svg>
+                <span data-i18n="refreshBtn">Yenile</span>
+              </button>
+            </div>
+            <div id="templatesList" class="card-grid"></div>
+            <div id="templatesEmpty" class="empty-state hidden">
+              <svg class="empty-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+              </svg>
+              <strong data-i18n="templatesEmptyTitle">Kayıtlı prompt şablonu bulunamadı</strong>
+              <p class="muted-text" data-i18n="templatesEmptySub">Yukarıdaki formdan kendi kişisel şablonunuzu ekleyebilirsiniz.</p>
+            </div>
+          </section>
+
+          <!-- VIEW: ADMIN PANEL -->
+          <section id="view-admin" class="view-section stack-md hidden">
+            <div class="row-between">
+              <h2 class="section-title" data-i18n="adminSummaryHeading">Yönetici Özeti</h2>
+              <button id="adminRefreshBtn" type="button" class="btn btn-secondary btn-sm">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <polyline points="23 4 23 10 17 10"></polyline>
+                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                </svg>
+                <span data-i18n="refreshBtn">Yenile</span>
+              </button>
+            </div>
+
+            <div class="stats-grid">
+              <article class="stat-card">
+                <span class="stat-label" data-i18n="statUsers">Toplam Kullanıcı</span>
+                <strong id="statTotalUsers" class="stat-value">-</strong>
+              </article>
+              <article class="stat-card">
+                <span class="stat-label" data-i18n="statCaptures">Toplam Kayıt</span>
+                <strong id="statTotalCaptures" class="stat-value">-</strong>
+              </article>
+              <article class="stat-card">
+                <span class="stat-label" data-i18n="statGlobalTemplates">Global Şablon</span>
+                <strong id="statGlobalTemplates" class="stat-value">-</strong>
+              </article>
+              <article class="stat-card">
+                <span class="stat-label" data-i18n="statPersonalTemplates">Kişisel Şablon</span>
+                <strong id="statPersonalTemplates" class="stat-value">-</strong>
+              </article>
+            </div>
+
+            <div class="card">
+              <h3 class="subsection-title" data-i18n="addGlobalTemplateHeading">Global Prompt Şablonu Ekle</h3>
+              <form id="globalTemplateForm" class="stack-md" novalidate>
+                <div class="field">
+                  <label for="globalTemplateTitle" data-i18n="templateTitleLabel">Şablon Başlığı *</label>
+                  <input id="globalTemplateTitle" type="text" maxlength="120" data-i18n-placeholder="globalTemplateTitlePlaceholder" placeholder="Örn: Teknik Hata Çözümleyici" required>
+                </div>
+                <div class="field">
+                  <label for="globalTemplateText" data-i18n="templateTextLabel">Prompt Metni *</label>
+                  <textarea id="globalTemplateText" rows="3" maxlength="4000" data-i18n-placeholder="globalTemplateTextPlaceholder" placeholder="Tüm kullanıcıların erişebileceği sistem şablonu..." required></textarea>
+                </div>
+                <div>
+                  <button id="globalTemplateSubmitBtn" type="submit" class="btn btn-primary" data-i18n="addGlobalTemplateBtn">Global Şablon Ekle</button>
+                </div>
+              </form>
+            </div>
+
+            <h3 class="subsection-title" data-i18n="globalTemplatesHeading">Global Şablonlar</h3>
+            <div id="adminTemplatesList" class="card-grid"></div>
+            <div id="adminTemplatesEmpty" class="empty-state hidden">
+              <svg class="empty-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3l7 4v5c0 5-3.5 8-7 9-3.5-1-7-4-7-9V7l7-4z"></path>
+              </svg>
+              <strong data-i18n="adminTemplatesEmptyTitle">Global şablon bulunamadı</strong>
+              <p class="muted-text" data-i18n="adminTemplatesEmptySub">Yukarıdaki formdan tüm kullanıcılar için ortak şablon ekleyebilirsiniz.</p>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer-inner">
+        <span data-i18n="footerLeft">ScreenClipboardAssistant v3.0.0 · Gizlilik Kalkanı</span>
+        <span class="footer-shortcut">
+          <span data-i18n="footerShortcutHint">Arama için</span>
+          <kbd class="inline-kbd">/</kbd>
+        </span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer" class="toast-container" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- CAPTURE DETAIL MODAL -->
+  <div id="captureModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <h2 id="modalTitle" class="section-title" data-i18n="modalTitleDefault">Kayıt Detayı</h2>
+          <p id="modalMeta" class="muted-text"></p>
+        </div>
+        <button id="modalCloseBtn" type="button" class="btn btn-ghost btn-sm" data-i18n="closeBtn">Kapat</button>
+      </div>
+
+      <div class="modal-body stack-md">
+        <div id="modalWarningBanner" class="warning-banner hidden"></div>
+        <div id="modalPrivacySummary" class="muted-text hidden"></div>
+
+        <div id="modalImageSection" class="hidden stack-sm">
+          <div class="field-label" data-i18n="modalImageLabel">Ekli Görsel</div>
+          <div id="modalImageContainer" class="modal-image-box"></div>
+        </div>
+
+        <div>
+          <div class="row-between">
+            <div class="field-label" data-i18n="modalOcrLabel">Maskelenmiş OCR Metni (redactedOcrText)</div>
+            <button id="modalCopyOcrBtn" type="button" class="btn btn-ghost btn-xs">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span data-i18n="copyBtn">Kopyala</span>
+            </button>
+          </div>
+          <pre id="modalOcrText" class="code-box"></pre>
+        </div>
+
+        <div>
+          <div class="field-label" data-i18n="modalPromptLabel">Kullanılan Prompt (promptUsed)</div>
+          <pre id="modalPromptText" class="code-box"></pre>
+        </div>
+
+        <div>
+          <div class="row-between">
+            <div class="field-label" data-i18n="modalAnalysisLabel">AI Analiz Sonucu (analysisResult)</div>
+            <button id="modalCopyAnalysisBtn" type="button" class="btn btn-ghost btn-xs">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span data-i18n="copyBtn">Kopyala</span>
+            </button>
+          </div>
+          <pre id="modalAnalysisText" class="code-box"></pre>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="modalDeleteBtn" type="button" class="btn btn-danger">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+            <path d="M10 11v6M14 11v6"></path>
+            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+          </svg>
+          <span data-i18n="modalDeleteCaptureBtn">Kaydı Sil</span>
+        </button>
+        <button id="modalDoneBtn" type="button" class="btn btn-secondary" data-i18n="closeBtn">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./config.js"></script>
+  <script src="./i18n.js"></script>
+  <script src="./app.js" defer></script>
+</body>
+</html>
