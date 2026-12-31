@@ -13,6 +13,9 @@ namespace ScreenClipboardAssistant.Forms;
 public sealed class SettingsDialog : Form
 {
     private const string ApiStudioKeyUrl = "https://aistudio.google.com/apikey";
+    private const string GitHubRepoUrl = "https://github.com/rardakahraman/ScreenClipboardAssistant";
+    private const string GitHubIssuesUrl = "https://github.com/rardakahraman/ScreenClipboardAssistant/issues";
+    private const string LiveWebAppUrl = "https://screenclipboardassistant.vercel.app";
     private const int WM_NCLBUTTONDBLCLK = 0x00A3;
     private const int WM_SIZING = 0x0214;
     private const int HTTOP = 12;
@@ -2099,7 +2102,51 @@ public sealed class SettingsDialog : Form
         _devSignatureBadge.RoleBadgeText = LocalizationService.T("AboutDevRolePill");
         _devSignatureBadge.SubtitleText = LocalizationService.T("AboutTechLineCompact");
         _devSignatureBadge.RecalculateHeight();
+        grid.RowCount = 4;
         grid.Controls.Add(_devSignatureBadge, 0, 0);
+
+        var linksFlow = UiTheme.MarkCardBg(new FlowLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            WrapContents = true,
+            Margin = new Padding(0, 0, 0, 10),
+            Padding = new Padding(0)
+        });
+
+        RoundedButton MakeLinkButton(string locKey, string targetUrl, int minWidth)
+        {
+            var btn = new RoundedButton
+            {
+                Text = LocalizationService.T(locKey),
+                Variant = StitchButtonVariant.Secondary,
+                Font = UiTheme.LabelSm,
+                Height = 32,
+                CornerRadius = 7,
+                Margin = new Padding(0, 0, 8, 4)
+            };
+            btn.SizeToContent(minWidth, 20);
+            btn.Click += (_, _) =>
+            {
+                try
+                {
+                    using var _ = Process.Start(new ProcessStartInfo(targetUrl) { UseShellExecute = true });
+                }
+                catch (Exception ex)
+                {
+                    SetFeedback(ex.Message, isError: true);
+                }
+            };
+            return btn;
+        }
+
+        linksFlow.Controls.AddRange(
+        [
+            MakeLinkButton("AboutGitHubRepoBtn", GitHubRepoUrl, 126),
+            MakeLinkButton("AboutFeedbackBtn", GitHubIssuesUrl, 140),
+            MakeLinkButton("AboutWebAppBtn", LiveWebAppUrl, 124)
+        ]);
+        grid.Controls.Add(linksFlow, 0, 1);
 
         var copyrightLbl = new Label
         {
@@ -2110,7 +2157,7 @@ public sealed class SettingsDialog : Form
             Margin = new Padding(0, 0, 0, 4)
         };
         _tabWrappableLabels[3].Add(copyrightLbl);
-        grid.Controls.Add(copyrightLbl, 0, 1);
+        grid.Controls.Add(copyrightLbl, 0, 2);
 
         var thirdPartyLbl = UiTheme.MarkSecondary(new Label
         {
@@ -2121,7 +2168,7 @@ public sealed class SettingsDialog : Form
             Margin = new Padding(0, 0, 0, 2)
         });
         _tabWrappableLabels[3].Add(thirdPartyLbl);
-        grid.Controls.Add(thirdPartyLbl, 0, 2);
+        grid.Controls.Add(thirdPartyLbl, 0, 3);
 
         card.Controls.Add(grid);
         return card;
