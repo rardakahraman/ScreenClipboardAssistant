@@ -585,3 +585,47 @@ Yapılacaklar:
 
 #### Manuel Müdahaleler / Düzeltmeler
 - Yok.
+
+---
+
+### 2027-01-01 — Faz 3I — Öğretici Tur (Onboarding) Gerçek Kesik Spotlight ve Kart Konumlandırma Düzeltmesi
+
+#### Kritik Promptlar
+```text
+ScreenClipboardAssistant v3.0.0 web arayüzündeki öğretici tur (onboarding) spotlight/blur sorununu düzelt.
+Doğrudan uygula ve sonucu raporla.
+Sorun:
+Mevcut tur katmanındaki `backdrop-filter: blur(...)` tüm ekranı kapladığı için vurgulanan hedef öğe de (`Yeni Kayıt`, `Hızlı Özet` vb.) bulanık kalıyor ve okunmuyor.
+
+Kritik Sınırlar:
+- YALNIZCA `web/` klasörü (`web/styles.css`, `web/app.js`, gerekirse `web/index.html`) ve `PROMPTS.md` güncellenecek; backend, testler, WinForms ve `web/config.js` dosyalarına DOKUNMA.
+- `web/` içinde `innerHTML`, `outerHTML`, `document.write` veya `eval(` KULLANMA.
+- Koyu/açık tema, `TR | EN` ve mobil (`375px–390px`) uyumu korunsun.
+
+Yapılacaklar:
+
+1. Gerçek Kesik Spotlight (Blur Kaldırma — `web/styles.css`, `web/app.js`):
+   - Tur arka plan katmanındaki (overlay/backdrop) tüm `backdrop-filter` / `filter: blur(...)` kurallarını kaldır; bu katman yalnızca arka plana tıklamayı engelleyen tamamen şeffaf (`background: transparent`) bir engelleyici olarak kalsın.
+   - Hedef öğeyi çevreleyen sabit konumlu (`position: fixed; pointer-events: none;`) bir spotlight çerçevesi kullan ve karartmayı bu çerçevenin kendisine `box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.72)` (açık temada `rgba(15, 23, 42, 0.55)`) vererek uygula. Böylece çerçevenin içi %100 şeffaf ve net kalır, yalnızca çevresi kararır (parent `z-index` veya `overflow` stacking context'lerinden etkilenmez).
+   - Çerçeveye hedef öğenin `getBoundingClientRect()` değerlerinden 6–8px padding ekleyerek ince bir vurgu kenarlığı (`1.5px solid #3B82F6`) ve hafif bir `transition` ver; hedef öğe ekran dışındaysa `scrollIntoView({ behavior: 'smooth', block: 'nearest' })` ile görünür alana getir ve `resize` / `scroll` olaylarında konumu güncelle.
+   - `z-index` sırasını netleştir: şeffaf tıklama engelleyici < spotlight çerçevesi < tur açıklama kartı (tur kartı ve butonları her zaman en üstte ve tıklanabilir olsun).
+
+2. Tur Kartı Konumlandırması (`web/app.js`, `web/styles.css`):
+   - Masaüstünde (`>= 768px`) tur açıklama kartını ekranın ortasına sabitlemek yerine, vurgulanan öğenin yanına (sol menü öğeleriyse sağına, üst çubuktaysa altına) viewport dışına taşmayacak şekilde (clamp ile) yerleştir; mobilde (`< 768px`) mevcut alt/orta konumunda kalsın.
+   - Hedef öğe ekranda yoksa (ör. gizli/eksikse) spotlight çerçevesini gizleyip tur kartını ekranın ortasında göster.
+
+3. Doğrulama ve `PROMPTS.md`:
+   - `web/` içinde `innerHTML`, `outerHTML`, `document.write`, `eval(` olmadığını ve `web/config.js` dosyasının değişmediğini doğrula.
+   - `PROMPTS.md` sonuna güncel tarihle bu düzeltme adımını ve gönderdiğim promptun birebir tam hâlini ekle.
+```
+
+#### Kullanılan Slash Command'lar
+- Bu fazda slash command kullanılmadı; doğrudan oturum üzerinden yalnızca `web/` ve `PROMPTS.md` güncellendi.
+
+#### Çıktı Özeti
+- **Gerçek Kesik Spotlight (`web/index.html`, `web/styles.css`, `web/app.js`):** Tur katmanındaki `backdrop-filter: blur(...)` kaldırıldı; `#tourBackdrop` tamamen şeffaf tıklama engelleyicisine dönüştürüldü. `position: fixed; pointer-events: none;` `#tourSpotlight` çerçevesi `getBoundingClientRect()` + `7px` dolgu, `1.5px solid #3b82f6` kenarlık ve `box-shadow: 0 0 0 9999px var(--tour-scrim)` (koyu: `rgba(0, 0, 0, 0.72)`, açık: `rgba(15, 23, 42, 0.55)`) ile hedef öğenin içini %100 net bırakıp çevresini karartacak şekilde uygulandı (`z-index`: `55 < 56 < 57`).
+- **Akıllı Kart Konumlandırma:** Masaüstünde (`>= 768px`) tur kartı vurgulanan öğenin yanına (üst çubuktaysa altına, yan menüdeyse sağına) viewport clamp ile yerleşir; `resize` ve `scroll` olaylarında konumu güncellenir. Mobilde (`< 768px`) alt/orta konumda, hedef yoksa ekran ortasında açılır.
+- **Doğrulama:** `web/` XSS kontrolü **0 eşleşme**; `web/config.js`, backend, testler ve WinForms dosyalarına dokunulmadı.
+
+#### Manuel Müdahaleler / Düzeltmeler
+- Yok.

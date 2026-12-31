@@ -35,6 +35,7 @@
   --edge-right-glow: rgba(245, 158, 11, 0.055);
   --guide-line: rgba(255, 255, 255, 0.055);
   --guide-corner: rgba(148, 163, 184, 0.28);
+  --tour-scrim: rgba(0, 0, 0, 0.72);
   --shell-max: 1440px;
   --radius: 14px;
   --radius-sm: 9px;
@@ -79,6 +80,7 @@ html[data-theme="light"] {
   --edge-right-glow: rgba(217, 119, 6, 0.045);
   --guide-line: rgba(15, 23, 42, 0.07);
   --guide-corner: rgba(71, 85, 105, 0.26);
+  --tour-scrim: rgba(15, 23, 42, 0.55);
   --shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
   --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
@@ -765,22 +767,36 @@ html.cursor-moving .cursor-glow-trail {
   padding-top: 6px;
 }
 
-/* First-login Onboarding Tour */
+/* First-login Onboarding Tour (true cutout spotlight, zero blur on target) */
 .tour-backdrop {
   position: fixed;
   inset: 0;
   z-index: 55;
-  background: rgba(0, 0, 0, 0.56);
-  backdrop-filter: blur(2px);
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding: 16px;
+  background: transparent;
+}
+
+.tour-backdrop.no-target {
+  background: var(--tour-scrim);
+}
+
+.tour-spotlight {
+  position: fixed;
+  z-index: 56;
+  pointer-events: none;
+  background: transparent;
+  border: 1.5px solid #3b82f6;
+  border-radius: 11px;
+  box-shadow: 0 0 0 9999px var(--tour-scrim);
+  transition: top 0.22s ease, left 0.22s ease, width 0.22s ease, height 0.22s ease;
 }
 
 .tour-card {
-  width: 100%;
-  max-width: 420px;
+  position: fixed;
+  z-index: 57;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  width: min(400px, calc(100vw - 24px));
   background: var(--surface);
   border: 1px solid var(--primary-border);
   border-radius: var(--radius);
@@ -789,7 +805,14 @@ html.cursor-moving .cursor-glow-trail {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  animation: fadeUp 0.2s ease-out both;
+  transition: top 0.22s ease, left 0.22s ease;
+}
+
+.tour-card.centered {
+  top: 50%;
+  left: 50%;
+  bottom: auto;
+  transform: translate(-50%, -50%);
 }
 
 .tour-header,
@@ -813,16 +836,10 @@ html.cursor-moving .cursor-glow-trail {
   letter-spacing: -0.01em;
 }
 
-.tour-highlight {
-  position: relative !important;
-  z-index: 56 !important;
-  box-shadow: 0 0 0 3px var(--primary), 0 0 0 7px var(--primary-soft) !important;
-  border-radius: var(--radius-sm);
-}
-
 @media (min-width: 768px) {
-  .tour-backdrop {
-    align-items: center;
+  .tour-card.positioned {
+    bottom: auto;
+    transform: none;
   }
 }
 

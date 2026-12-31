@@ -176,6 +176,8 @@
     infoModalFaqBody: document.getElementById("infoModalFaqBody"),
 
     tourBackdrop: document.getElementById("tourBackdrop"),
+    tourSpotlight: document.getElementById("tourSpotlight"),
+    tourCard: document.getElementById("tourCard"),
     tourStepCounter: document.getElementById("tourStepCounter"),
     tourSkipBtn: document.getElementById("tourSkipBtn"),
     tourTitle: document.getElementById("tourTitle"),
@@ -1020,26 +1022,102 @@
     }
   ];
 
+  function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+  }
+
   function clearTourHighlight() {
-    if (state.tourHighlightedEl) {
-      state.tourHighlightedEl.classList.remove("tour-highlight");
-      state.tourHighlightedEl = null;
+    state.tourHighlightedEl = null;
+    if (els.tourSpotlight) els.tourSpotlight.classList.add("hidden");
+    if (els.tourBackdrop) els.tourBackdrop.classList.remove("no-target");
+    if (els.tourCard) {
+      els.tourCard.classList.remove("positioned", "centered");
+      els.tourCard.style.top = "";
+      els.tourCard.style.left = "";
     }
+  }
+
+  function positionTourElements() {
+    if (state.tourStepIndex < 0 || !els.tourBackdrop || els.tourBackdrop.classList.contains("hidden")) {
+      return;
+    }
+
+    const target = state.tourHighlightedEl;
+    const rect = target ? target.getBoundingClientRect() : null;
+    const hasVisibleTarget = Boolean(rect && rect.width > 0 && rect.height > 0);
+
+    if (!hasVisibleTarget) {
+      els.tourSpotlight.classList.add("hidden");
+      els.tourBackdrop.classList.add("no-target");
+      els.tourCard.classList.remove("positioned");
+      els.tourCard.classList.add("centered");
+      els.tourCard.style.top = "";
+      els.tourCard.style.left = "";
+      return;
+    }
+
+    const pad = 7;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const spotLeft = Math.max(4, rect.left - pad);
+    const spotTop = Math.max(4, rect.top - pad);
+    const spotWidth = Math.min(vw - spotLeft - 4, rect.width + pad * 2);
+    const spotHeight = Math.min(vh - spotTop - 4, rect.height + pad * 2);
+
+    els.tourBackdrop.classList.remove("no-target");
+    els.tourSpotlight.classList.remove("hidden");
+    els.tourSpotlight.style.left = `${spotLeft}px`;
+    els.tourSpotlight.style.top = `${spotTop}px`;
+    els.tourSpotlight.style.width = `${spotWidth}px`;
+    els.tourSpotlight.style.height = `${spotHeight}px`;
+
+    if (vw < 768) {
+      els.tourCard.classList.remove("positioned", "centered");
+      els.tourCard.style.top = "";
+      els.tourCard.style.left = "";
+      return;
+    }
+
+    els.tourCard.classList.remove("centered");
+    els.tourCard.classList.add("positioned");
+
+    const cardRect = els.tourCard.getBoundingClientRect();
+    const cardW = cardRect.width || 380;
+    const cardH = cardRect.height || 180;
+    const gap = 16;
+    const margin = 16;
+
+    let cardLeft;
+    let cardTop;
+
+    if (rect.top < 100) {
+      // Topbar target: place card below it, aligned right-to-left within viewport
+      cardTop = spotTop + spotHeight + gap;
+      cardLeft = clamp(spotLeft + spotWidth - cardW, margin, vw - cardW - margin);
+    } else if (spotLeft + spotWidth + gap + cardW <= vw - margin) {
+      // Sidebar / left target: place card to its right
+      cardLeft = spotLeft + spotWidth + gap;
+      cardTop = clamp(spotTop, margin, vh - cardH - margin);
+    } else if (spotLeft - gap - cardW >= margin) {
+      // Right target: place card to its left
+      cardLeft = spotLeft - gap - cardW;
+      cardTop = clamp(spotTop, margin, vh - cardH - margin);
+    } else {
+      // Fallback: place below or above target clamped to viewport
+      cardLeft = clamp(spotLeft, margin, vw - cardW - margin);
+      cardTop = clamp(spotTop + spotHeight + gap, margin, vh - cardH - margin);
+    }
+
+    els.tourCard.style.left = `${Math.round(cardLeft)}px`;
+    els.tourCard.style.top = `${Math.round(cardTop)}px`;
   }
 
   function renderTourStep() {
     if (state.tourStepIndex < 0 || state.tourStepIndex >= TOUR_STEPS.length) return;
     const step = TOUR_STEPS[state.tourStepIndex];
 
-    clearTourHighlight();
-    if (window.innerWidth >= 768 && step.selector) {
-      const target = document.querySelector(step.selector);
-      if (target && !target.classList.contains("hidden")) {
-        target.classList.add("tour-highlight");
-        state.tourHighlightedEl = target;
-        target.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      }
-    }
+    const target = step.selector ? document.querySelector(step.selector) : null;
+    state.tourHighlightedEl = (target && !target.classList.contains("hidden")) ? target : null;
 
     els.tourStepCounter.textContent = `${state.tourStepIndex + 1} / ${TOUR_STEPS.length}`;
     els.tourTitle.textContent = tr(step.titleKey);
@@ -1048,6 +1126,15 @@
     els.tourNextBtn.textContent = state.tourStepIndex === TOUR_STEPS.length - 1
       ? tr("tourFinish")
       : tr("tourNext");
+
+    if (state.tourHighlightedEl) {
+      state.tourHighlightedEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    requestAnimationFrame(() => {
+      positionTourElements();
+      window.setTimeout(positionTourElements, 220);
+    });
   }
 
   function startTour() {
@@ -1579,6 +1666,14 @@
         }
       });
     }
+
+    const scheduleTourReposition = () => {
+      if (state.tourStepIndex >= 0) {
+        requestAnimationFrame(positionTourElements);
+      }
+    };
+    window.addEventListener("resize", scheduleTourReposition, { passive: true });
+    window.addEventListener("scroll", scheduleTourReposition, { passive: true });
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && els.tourBackdrop && !els.tourBackdrop.classList.contains("hidden")) {
