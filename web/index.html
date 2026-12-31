@@ -89,55 +89,89 @@
 
     <!-- AUTH VIEW -->
     <main id="authSection" class="container auth-container">
-      <section class="card auth-card">
-        <div class="segmented" role="tablist" aria-label="Auth">
-          <button id="tabLoginBtn" type="button" class="seg-btn active" role="tab" aria-selected="true" data-i18n="tabLogin">Giriş Yap</button>
-          <button id="tabRegisterBtn" type="button" class="seg-btn" role="tab" aria-selected="false" data-i18n="tabRegister">Kayıt Ol</button>
-        </div>
+      <div class="auth-split">
+        <section class="auth-hero">
+          <div class="auth-hero-head">
+            <img src="./app-icon.png" alt="ScreenClipboardAssistant" class="auth-hero-icon" width="48" height="48">
+            <span class="badge badge-source" data-i18n="authHeroBadge">v3.0.0 · Masaüstü &amp; Web</span>
+          </div>
+          <h2 class="auth-hero-title" data-i18n="authHeroTitle">Ekran ve pano içeriklerinizi güvenle yakalayın, analiz edin.</h2>
+          <p class="auth-hero-sub" data-i18n="authHeroSubtitle">Hassas verileri otomatik maskeleyen, masaüstü ve web arasında senkronize çalışan hafif yapay zekâ çalışma alanı.</p>
+          <ul class="auth-feature-list">
+            <li>
+              <svg class="icon feat-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                <path d="M7 9h10M7 13h6"></path>
+              </svg>
+              <span data-i18n="authFeat1">Ekran kesiti, pano ve dosyalardan anlık metin yakalama</span>
+            </li>
+            <li>
+              <svg class="icon feat-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3l7 4v5c0 5-3.5 8-7 9-3.5-1-7-4-7-9V7l7-4z"></path>
+              </svg>
+              <span data-i18n="authFeat2">Otomatik Gizlilik Kalkanı ile IBAN, TCKN ve anahtar maskeleme</span>
+            </li>
+            <li>
+              <svg class="icon feat-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 12a8 8 0 0 1 14.9-4M20 12a8 8 0 0 1-14.9 4"></path>
+                <polyline points="19 4 19 8 15 8"></polyline>
+                <polyline points="5 20 5 16 9 16"></polyline>
+              </svg>
+              <span data-i18n="authFeat3">Masaüstü uygulaması ve mobil uyumlu web arasında güvenli erişim</span>
+            </li>
+          </ul>
+        </section>
 
-        <form id="loginForm" class="stack-md" novalidate>
-          <div class="field">
-            <label for="loginEmail" data-i18n="emailLabel">E-posta</label>
-            <input id="loginEmail" type="email" autocomplete="email" data-i18n-placeholder="emailPlaceholder" placeholder="ornek@alanadi.com" required>
+        <section class="card auth-card">
+          <div class="segmented" role="tablist" aria-label="Auth">
+            <button id="tabLoginBtn" type="button" class="seg-btn active" role="tab" aria-selected="true" data-i18n="tabLogin">Giriş Yap</button>
+            <button id="tabRegisterBtn" type="button" class="seg-btn" role="tab" aria-selected="false" data-i18n="tabRegister">Kayıt Ol</button>
           </div>
-          <div class="field">
-            <label for="loginPassword" data-i18n="passwordLabel">Şifre</label>
-            <input id="loginPassword" type="password" autocomplete="current-password" data-i18n-placeholder="passwordPlaceholder" placeholder="••••••••" required>
-          </div>
-          <button id="loginSubmitBtn" type="submit" class="btn btn-primary btn-full" data-i18n="loginSubmit">Giriş Yap</button>
-        </form>
 
-        <form id="registerForm" class="stack-md hidden" novalidate>
-          <div class="field">
-            <label for="registerDisplayName" data-i18n="displayNameLabel">Görünen Ad</label>
-            <input id="registerDisplayName" type="text" autocomplete="name" data-i18n-placeholder="displayNamePlaceholder" placeholder="Ad Soyad" minlength="2" maxlength="100" required>
-          </div>
-          <div class="field">
-            <label for="registerEmail" data-i18n="emailLabel">E-posta</label>
-            <input id="registerEmail" type="email" autocomplete="email" data-i18n-placeholder="emailPlaceholder" placeholder="ornek@alanadi.com" required>
-          </div>
-          <div class="field">
-            <label for="registerPassword" data-i18n="registerPasswordLabel">Şifre (en az 8 karakter, büyük/küçük harf ve rakam)</label>
-            <input id="registerPassword" type="password" autocomplete="new-password" data-i18n-placeholder="registerPasswordPlaceholder" placeholder="En az 8 karakter" minlength="8" required>
-          </div>
-          <button id="registerSubmitBtn" type="submit" class="btn btn-primary btn-full" data-i18n="registerSubmit">Hesap Oluştur</button>
-        </form>
-
-        <details class="api-override-box">
-          <summary data-i18n="apiOverrideSummary">API Sunucu Adresi (İsteğe Bağlı Değiştir)</summary>
-          <div class="stack-sm mt-sm">
+          <form id="loginForm" class="stack-md" novalidate>
             <div class="field">
-              <label for="authApiUrlInput" data-i18n="apiBaseUrlLabel">API Base URL</label>
-              <input id="authApiUrlInput" type="url" placeholder="http://localhost:5000">
+              <label for="loginEmail" data-i18n="emailLabel">E-posta</label>
+              <input id="loginEmail" type="email" autocomplete="email" data-i18n-placeholder="emailPlaceholder" placeholder="ornek@alanadi.com" required>
             </div>
-            <div class="row-wrap">
-              <button id="authSaveApiUrlBtn" type="button" class="btn btn-secondary btn-sm" data-i18n="applyUrl">Adresi Uygula</button>
-              <button id="authResetApiUrlBtn" type="button" class="btn btn-ghost btn-sm" data-i18n="resetUrl">Varsayılana Dön</button>
-              <button id="authHealthBtn" type="button" class="btn btn-ghost btn-sm" data-i18n="testConnection">Bağlantıyı Test Et</button>
+            <div class="field">
+              <label for="loginPassword" data-i18n="passwordLabel">Şifre</label>
+              <input id="loginPassword" type="password" autocomplete="current-password" data-i18n-placeholder="passwordPlaceholder" placeholder="••••••••" required>
             </div>
-          </div>
-        </details>
-      </section>
+            <button id="loginSubmitBtn" type="submit" class="btn btn-primary btn-full" data-i18n="loginSubmit">Giriş Yap</button>
+          </form>
+
+          <form id="registerForm" class="stack-md hidden" novalidate>
+            <div class="field">
+              <label for="registerDisplayName" data-i18n="displayNameLabel">Görünen Ad</label>
+              <input id="registerDisplayName" type="text" autocomplete="name" data-i18n-placeholder="displayNamePlaceholder" placeholder="Ad Soyad" minlength="2" maxlength="100" required>
+            </div>
+            <div class="field">
+              <label for="registerEmail" data-i18n="emailLabel">E-posta</label>
+              <input id="registerEmail" type="email" autocomplete="email" data-i18n-placeholder="emailPlaceholder" placeholder="ornek@alanadi.com" required>
+            </div>
+            <div class="field">
+              <label for="registerPassword" data-i18n="registerPasswordLabel">Şifre (en az 8 karakter, büyük/küçük harf ve rakam)</label>
+              <input id="registerPassword" type="password" autocomplete="new-password" data-i18n-placeholder="registerPasswordPlaceholder" placeholder="En az 8 karakter" minlength="8" required>
+            </div>
+            <button id="registerSubmitBtn" type="submit" class="btn btn-primary btn-full" data-i18n="registerSubmit">Hesap Oluştur</button>
+          </form>
+
+          <details class="api-override-box auth-advanced-box">
+            <summary data-i18n="apiOverrideSummary">Gelişmiş: Sunucu adresini değiştir</summary>
+            <div class="stack-sm mt-sm">
+              <div class="field">
+                <label for="authApiUrlInput" data-i18n="apiBaseUrlLabel">Sunucu Adresi</label>
+                <input id="authApiUrlInput" type="url" placeholder="http://localhost:5000">
+              </div>
+              <div class="row-wrap">
+                <button id="authSaveApiUrlBtn" type="button" class="btn btn-secondary btn-sm" data-i18n="applyUrl">Adresi Uygula</button>
+                <button id="authResetApiUrlBtn" type="button" class="btn btn-ghost btn-sm" data-i18n="resetUrl">Varsayılana Dön</button>
+                <button id="authHealthBtn" type="button" class="btn btn-ghost btn-sm" data-i18n="testConnection">Bağlantıyı Test Et</button>
+              </div>
+            </div>
+          </details>
+        </section>
+      </div>
     </main>
 
     <!-- AUTHENTICATED WORKSPACE -->
@@ -219,6 +253,10 @@
         <div class="workspace-main">
           <!-- VIEW: CAPTURES -->
           <section id="view-captures" class="view-section stack-md">
+            <div class="section-intro">
+              <h2 class="section-title" data-i18n="navCaptures">Kayıtlarım</h2>
+              <p class="section-subtitle" data-i18n="capturesSectionSubtitle">Bulutta saklanan tüm yakalamalarınızı arayın, filtreleyin ve detaylarını inceleyin.</p>
+            </div>
             <div class="card">
               <div class="filter-grid">
                 <div class="field">
@@ -282,10 +320,13 @@
 
           <!-- VIEW: NEW CAPTURE -->
           <section id="view-new-capture" class="view-section stack-md hidden">
+            <div class="section-intro">
+              <h2 class="section-title" data-i18n="newCaptureTitleHeading">Yeni Bulut Kaydı</h2>
+              <p class="section-subtitle" data-i18n="newCaptureSectionSubtitle">Metin veya görsel ekleyerek gizlilik korumalı yeni bir kayıt oluşturun.</p>
+            </div>
             <div class="card">
-              <h2 class="section-title" data-i18n="newCaptureTitleHeading">Yeni Bulut Kaydı Oluştur</h2>
-              <p class="muted-text mb-md mt-xs" data-i18n="newCapturePrivacyNote">
-                Girilen OCR metni ve prompt, sunucu tarafındaki PrivacyGuard tarafından TCKN, IBAN, kredi kartı, API anahtarı ve iletişim bilgilerine karşı otomatik olarak maskelenir.
+              <p class="muted-text mb-md" data-i18n="newCapturePrivacyNote">
+                Girilen metin ve talimatlar, Gizlilik Kalkanı tarafından TCKN, IBAN, kredi kartı, API anahtarı ve iletişim bilgilerine karşı otomatik olarak maskelenir.
               </p>
 
               <form id="newCaptureForm" class="stack-md" novalidate>
@@ -321,9 +362,23 @@
                     </select>
                   </div>
                   <div class="field">
-                    <label for="newCaptureImageFile" data-i18n="captureImageLabel">Görsel Ekle (İsteğe Bağlı, PNG/JPG/WEBP, maks. 10 MB)</label>
-                    <input id="newCaptureImageFile" type="file" accept="image/png,image/jpeg,image/webp">
-                    <span id="newCaptureImageHint" class="muted-text"></span>
+                    <label for="newCaptureImageFile" data-i18n="captureImageLabel">Görsel Ekle (İsteğe Bağlı)</label>
+                    <input id="newCaptureImageFile" class="sr-only" type="file" accept="image/png,image/jpeg,image/webp">
+                    <div id="imageDropzone" class="file-dropzone" role="button" tabindex="0" aria-describedby="newCaptureImageHint">
+                      <svg class="icon dropzone-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                      </svg>
+                      <div class="dropzone-copy">
+                        <span class="dropzone-title" data-i18n="dropzoneTitle">Görsel seçmek için tıklayın veya sürükleyip bırakın</span>
+                        <span class="dropzone-sub" data-i18n="dropzoneSub">PNG, JPG veya WEBP · En fazla 10 MB</span>
+                      </div>
+                    </div>
+                    <div id="selectedImageRow" class="selected-file-row hidden">
+                      <span id="newCaptureImageHint" class="muted-text"></span>
+                      <button id="clearImageBtn" type="button" class="btn btn-ghost btn-xs" data-i18n="dropzoneRemove">Kaldır</button>
+                    </div>
                   </div>
                 </div>
 
@@ -357,8 +412,12 @@
 
           <!-- VIEW: PROMPT TEMPLATES -->
           <section id="view-templates" class="view-section stack-md hidden">
+            <div class="section-intro">
+              <h2 class="section-title" data-i18n="navTemplates">Prompt Şablonları</h2>
+              <p class="section-subtitle" data-i18n="templatesSectionSubtitle">Sık kullandığınız analiz talimatlarını kaydedin ve tek tıkla yeniden kullanın.</p>
+            </div>
             <div class="card">
-              <h2 class="section-title mb-md" data-i18n="personalTemplateHeading">Yeni Kişisel Prompt Şablonu</h2>
+              <h3 class="subsection-title mb-md" data-i18n="personalTemplateHeading">Yeni Kişisel Prompt Şablonu</h3>
               <form id="personalTemplateForm" class="stack-md" novalidate>
                 <div class="field">
                   <label for="personalTemplateTitle" data-i18n="templateTitleLabel">Şablon Başlığı *</label>
@@ -398,7 +457,10 @@
           <!-- VIEW: ADMIN PANEL -->
           <section id="view-admin" class="view-section stack-md hidden">
             <div class="row-between">
-              <h2 class="section-title" data-i18n="adminSummaryHeading">Yönetici Özeti</h2>
+              <div class="section-intro">
+                <h2 class="section-title" data-i18n="adminSummaryHeading">Yönetici Özeti</h2>
+                <p class="section-subtitle" data-i18n="adminSectionSubtitle">Sistem kullanım özetini izleyin ve tüm kullanıcılar için ortak şablonları yönetin.</p>
+              </div>
               <button id="adminRefreshBtn" type="button" class="btn btn-secondary btn-sm">
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                   <polyline points="23 4 23 10 17 10"></polyline>
@@ -461,12 +523,71 @@
     <footer class="site-footer">
       <div class="site-footer-inner">
         <span data-i18n="footerLeft">ScreenClipboardAssistant v3.0.0 · Gizlilik Kalkanı</span>
-        <span class="footer-shortcut">
-          <span data-i18n="footerShortcutHint">Arama için</span>
-          <kbd class="inline-kbd">/</kbd>
-        </span>
+        <div class="footer-right">
+          <button id="openAboutBtn" type="button" class="footer-link" data-i18n="footerAbout">Hakkında</button>
+          <span class="footer-sep" aria-hidden="true">·</span>
+          <button id="openContactBtn" type="button" class="footer-link" data-i18n="footerContact">İletişim</button>
+          <span class="footer-sep footer-shortcut" aria-hidden="true">·</span>
+          <span class="footer-shortcut">
+            <span data-i18n="footerShortcutHint">Arama için</span>
+            <kbd class="inline-kbd">/</kbd>
+          </span>
+        </div>
       </div>
     </footer>
+  </div>
+
+  <!-- ABOUT / CONTACT MODAL -->
+  <div id="infoModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <div class="brand-group">
+          <img src="./app-icon.png" alt="ScreenClipboardAssistant" class="brand-icon" width="34" height="34">
+          <div class="modal-title-wrap">
+            <h2 id="infoModalTitle" class="section-title" data-i18n="aboutModalTitle">Hakkında</h2>
+            <p class="muted-text" data-i18n="aboutModalVersion">Sürüm v3.0.0</p>
+          </div>
+        </div>
+        <button id="infoModalCloseBtn" type="button" class="btn btn-ghost btn-sm" data-i18n="closeBtn">Kapat</button>
+      </div>
+
+      <div id="infoModalAboutBody" class="modal-body stack-md">
+        <p class="muted-text" data-i18n="aboutModalDesc">ScreenClipboardAssistant; Windows 11 masaüstü uygulaması ve mobil uyumlu web istemcisiyle ekran, pano ve dosya içeriklerini gizlilik öncelikli olarak yakalayıp analiz etmenizi sağlar.</p>
+        <div class="info-box">
+          <strong class="field-label" data-i18n="aboutModalPrivacyTitle">Gizlilik Yaklaşımı</strong>
+          <p class="muted-text mt-xs" data-i18n="aboutModalPrivacyDesc">Gizlilik Kalkanı; TCKN, IBAN, kredi kartı, API anahtarı, e-posta ve telefon bilgilerini otomatik olarak maskeler. Oturum anahtarları masaüstünde Windows DPAPI ile şifrelenir.</p>
+        </div>
+        <div class="info-meta-row">
+          <span class="muted-text" data-i18n="aboutModalDeveloperLabel">Geliştirici</span>
+          <strong>Recep Arda KAHRAMAN</strong>
+        </div>
+        <div class="row-wrap">
+          <a class="btn btn-secondary btn-sm" href="https://github.com/rardakahraman/ScreenClipboardAssistant" target="_blank" rel="noopener noreferrer" data-i18n="aboutModalRepoBtn">GitHub Deposu</a>
+          <a class="btn btn-ghost btn-sm" href="https://github.com/rardakahraman/ScreenClipboardAssistant/issues" target="_blank" rel="noopener noreferrer" data-i18n="aboutModalIssuesBtn">Hata / Geri Bildirim</a>
+        </div>
+      </div>
+
+      <div id="infoModalContactBody" class="modal-body stack-md hidden">
+        <p class="muted-text" data-i18n="contactModalDesc">Öneri, hata bildirimi veya teknik sorularınız için projenin resmi GitHub deposunu ve sorun takip sayfasını kullanabilirsiniz.</p>
+        <div class="info-meta-row">
+          <span class="muted-text" data-i18n="aboutModalDeveloperLabel">Geliştirici</span>
+          <strong>Recep Arda KAHRAMAN</strong>
+        </div>
+        <a class="contact-link-card" href="https://github.com/rardakahraman/ScreenClipboardAssistant" target="_blank" rel="noopener noreferrer">
+          <strong data-i18n="aboutModalRepoBtn">GitHub Deposu</strong>
+          <span class="muted-text" data-i18n="contactModalRepoNote">Kaynak kodu, sürüm notları ve mimari dokümantasyon</span>
+        </a>
+        <a class="contact-link-card" href="https://github.com/rardakahraman/ScreenClipboardAssistant/issues" target="_blank" rel="noopener noreferrer">
+          <strong data-i18n="aboutModalIssuesBtn">Hata / Geri Bildirim</strong>
+          <span class="muted-text" data-i18n="contactModalIssuesNote">Hata bildirimleri ve özellik talepleri</span>
+        </a>
+      </div>
+
+      <div class="modal-footer">
+        <span class="muted-text">© 2026–2027 Recep Arda KAHRAMAN</span>
+        <button id="infoModalDoneBtn" type="button" class="btn btn-secondary btn-sm" data-i18n="closeBtn">Kapat</button>
+      </div>
+    </div>
   </div>
 
   <!-- TOAST CONTAINER -->

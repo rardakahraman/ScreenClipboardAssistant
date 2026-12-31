@@ -103,6 +103,9 @@
     newCaptureOcrText: document.getElementById("newCaptureOcrText"),
     newCaptureTemplateSelect: document.getElementById("newCaptureTemplateSelect"),
     newCaptureImageFile: document.getElementById("newCaptureImageFile"),
+    imageDropzone: document.getElementById("imageDropzone"),
+    selectedImageRow: document.getElementById("selectedImageRow"),
+    clearImageBtn: document.getElementById("clearImageBtn"),
     newCaptureImageHint: document.getElementById("newCaptureImageHint"),
     newCapturePrompt: document.getElementById("newCapturePrompt"),
     newCaptureRunGemini: document.getElementById("newCaptureRunGemini"),
@@ -153,7 +156,16 @@
     modalImageContainer: document.getElementById("modalImageContainer"),
     modalOcrText: document.getElementById("modalOcrText"),
     modalPromptText: document.getElementById("modalPromptText"),
-    modalAnalysisText: document.getElementById("modalAnalysisText")
+    modalAnalysisText: document.getElementById("modalAnalysisText"),
+
+    openAboutBtn: document.getElementById("openAboutBtn"),
+    openContactBtn: document.getElementById("openContactBtn"),
+    infoModalBackdrop: document.getElementById("infoModalBackdrop"),
+    infoModalTitle: document.getElementById("infoModalTitle"),
+    infoModalCloseBtn: document.getElementById("infoModalCloseBtn"),
+    infoModalDoneBtn: document.getElementById("infoModalDoneBtn"),
+    infoModalAboutBody: document.getElementById("infoModalAboutBody"),
+    infoModalContactBody: document.getElementById("infoModalContactBody")
   };
 
   function tr(key, vars) {
@@ -920,18 +932,21 @@
     }
   }
 
-  function handleImageFileChange() {
+  function clearSelectedImage() {
     state.selectedImageBase64 = null;
     state.selectedImageFileName = null;
     state.selectedImageContentType = null;
+    els.newCaptureImageFile.value = "";
     els.newCaptureImageHint.textContent = "";
+    if (els.selectedImageRow) els.selectedImageRow.classList.add("hidden");
+  }
 
-    const file = els.newCaptureImageFile.files && els.newCaptureImageFile.files[0];
+  function processSelectedImageFile(file) {
+    clearSelectedImage();
     if (!file) return;
 
     if (file.size > 10 * 1024 * 1024) {
       showAlert(tr("errImageTooLarge"), "error");
-      els.newCaptureImageFile.value = "";
       return;
     }
 
@@ -946,11 +961,29 @@
         name: file.name,
         kb: Math.round(file.size / 1024)
       });
+      if (els.selectedImageRow) els.selectedImageRow.classList.remove("hidden");
     };
     reader.onerror = () => {
       showAlert(tr("errImageReadFailed"), "error");
     };
     reader.readAsDataURL(file);
+  }
+
+  function handleImageFileChange() {
+    const file = els.newCaptureImageFile.files && els.newCaptureImageFile.files[0];
+    processSelectedImageFile(file);
+  }
+
+  function openInfoModal(mode) {
+    const isContact = mode === "contact";
+    els.infoModalTitle.textContent = tr(isContact ? "contactModalTitle" : "aboutModalTitle");
+    els.infoModalAboutBody.classList.toggle("hidden", isContact);
+    els.infoModalContactBody.classList.toggle("hidden", !isContact);
+    els.infoModalBackdrop.classList.remove("hidden");
+  }
+
+  function closeInfoModal() {
+    els.infoModalBackdrop.classList.add("hidden");
   }
 
   async function handleNewCaptureSubmit(event) {
@@ -1014,10 +1047,7 @@
 
   function resetNewCaptureForm() {
     els.newCaptureForm.reset();
-    state.selectedImageBase64 = null;
-    state.selectedImageFileName = null;
-    state.selectedImageContentType = null;
-    els.newCaptureImageHint.textContent = "";
+    clearSelectedImage();
     els.newCaptureResultBox.classList.add("hidden");
   }
 
@@ -1351,6 +1381,31 @@
       }
     });
     els.newCaptureImageFile.addEventListener("change", handleImageFileChange);
+    if (els.imageDropzone) {
+      els.imageDropzone.addEventListener("click", () => els.newCaptureImageFile.click());
+      els.imageDropzone.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          els.newCaptureImageFile.click();
+        }
+      });
+      els.imageDropzone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        els.imageDropzone.classList.add("drag-over");
+      });
+      els.imageDropzone.addEventListener("dragleave", () => {
+        els.imageDropzone.classList.remove("drag-over");
+      });
+      els.imageDropzone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        els.imageDropzone.classList.remove("drag-over");
+        const droppedFile = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (droppedFile) processSelectedImageFile(droppedFile);
+      });
+    }
+    if (els.clearImageBtn) {
+      els.clearImageBtn.addEventListener("click", clearSelectedImage);
+    }
     els.newCaptureForm.addEventListener("submit", handleNewCaptureSubmit);
     els.newCaptureResetBtn.addEventListener("click", resetNewCaptureForm);
 
@@ -1378,7 +1433,22 @@
     els.captureModalBackdrop.addEventListener("click", (e) => {
       if (e.target === els.captureModalBackdrop) closeCaptureModal();
     });
+
+    if (els.openAboutBtn) els.openAboutBtn.addEventListener("click", () => openInfoModal("about"));
+    if (els.openContactBtn) els.openContactBtn.addEventListener("click", () => openInfoModal("contact"));
+    if (els.infoModalCloseBtn) els.infoModalCloseBtn.addEventListener("click", closeInfoModal);
+    if (els.infoModalDoneBtn) els.infoModalDoneBtn.addEventListener("click", closeInfoModal);
+    if (els.infoModalBackdrop) {
+      els.infoModalBackdrop.addEventListener("click", (e) => {
+        if (e.target === els.infoModalBackdrop) closeInfoModal();
+      });
+    }
+
     document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && els.infoModalBackdrop && !els.infoModalBackdrop.classList.contains("hidden")) {
+        closeInfoModal();
+        return;
+      }
       if (e.key === "Escape" && !els.captureModalBackdrop.classList.contains("hidden")) {
         closeCaptureModal();
         return;

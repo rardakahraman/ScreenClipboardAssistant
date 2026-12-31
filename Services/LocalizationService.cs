@@ -180,7 +180,7 @@ public static class LocalizationService
         ["WidgetSheenCheck"] = ("Yüzen simgede hafif periyodik cam parlamasını etkinleştir (20 sn)", "Enable subtle periodic glass sheen on floating widget (20 s)"),
 
         ["CardAboutTitle"] = ("Hakkında", "About"),
-        ["AboutAppName"] = ("Uygulama: Sağ Tık Menüsü Entegreli Akıllı Ekran ve Pano Asistanı (v2.0)", "Application: Context-Menu Integrated Smart Screen & Clipboard Assistant (v2.0)"),
+        ["AboutAppName"] = ("Uygulama: Sağ Tık Menüsü Entegreli Akıllı Ekran ve Pano Asistanı (v3.0.0)", "Application: Context-Menu Integrated Smart Screen & Clipboard Assistant (v3.0.0)"),
         ["AboutStack"] = ("Altyapı: .NET 11 (C# 15) Windows Forms · Google Gemini Multimodal API · Sıfır Harici NuGet", "Stack: .NET 11 (C# 15) Windows Forms · Google Gemini Multimodal API · Zero External NuGet"),
         ["AboutDev"] = ("Geliştirici: Recep Arda KAHRAMAN — Uygulamalı Yapay Zekâ Projesi", "Developer: Recep Arda KAHRAMAN — Applied Artificial Intelligence Project"),
         ["AboutPrivacy"] = ("Gizlilik ve Güvenlik: API anahtarınız Windows DPAPI ile yerel olarak şifrelenir; yakalanan ekran görüntüleri diske kaydedilmeden bellek içinde işlenir.", "Privacy & Security: Your API key is encrypted locally via Windows DPAPI; captured screenshots are processed in memory without being written to disk."),
@@ -398,7 +398,7 @@ public static class LocalizationService
         ["ExportErrorBody"] = ("Dosya kaydedilirken hata oluştu:\n{0}", "An error occurred while saving the file:\n{0}"),
 
         // Modern About Tab
-        ["AboutHeroDesc"] = ("Windows 11 sağ tık menüsü, yüzen masaüstü asistanı ve tıkla-konuş sesli komutlarla ekran, pano, PDF ve dosyalarınızı anında analiz eden yerel öncelikli, hafif masaüstü asistanı.", "A local-first, lightweight desktop assistant that analyzes your screen, clipboard, PDFs, and files instantly via Windows 11 context menu, floating orb, and click-to-speak voice commands."),
+        ["AboutHeroDesc"] = ("Windows 11 sağ tık menüsü, yüzen masaüstü asistanı, tıkla-konuş sesli komutlar ve isteğe bağlı bulut senkronizasyonuyla ekran, pano, PDF ve dosyalarınızı gizlilik öncelikli olarak analiz eden hafif masaüstü asistanı.", "A privacy-first, lightweight desktop assistant that analyzes your screen, clipboard, PDFs, and files via Windows 11 context menu, floating orb, click-to-speak voice commands, and optional cloud sync."),
         ["AboutBadgeZeroNuGet"] = ("0 Harici NuGet", "0 External NuGet"),
         ["AboutBadgeLocalFirst"] = ("Yerel Öncelikli", "Local-First"),
         ["AboutCopySysInfoBtn"] = ("Sistem Bilgisini Kopyala", "Copy System Info"),
@@ -458,11 +458,14 @@ public static class LocalizationService
         ["AboutTips4"] = ("• Fare Tekerleği / Sürükle: 50/50 yan yana görsel karşılaştırma ve ışık kutusunda yakınlaştırma ve kaydırma yapar.", "• Mouse Wheel / Drag: Zoom and pan inside the 50/50 side-by-side comparison dialog and image lightbox."),
         ["AboutTips5"] = ("• Windows 11 Sağ Tık & Yüzen Logo: Herhangi bir uygulamanın üzerinden tek tıkla ekran, pano veya sesli analiz başlatın.", "• Windows 11 Context Menu & Floating Orb: Trigger screen, clipboard, or voice analysis from any app with a single click."),
 
-        ["AboutTechFooter"] = ("v2.0 · .NET 11 WinForms (PerMonitorV2) · Sıfır Harici NuGet · Geliştirici: Recep Arda KAHRAMAN", "v2.0 · .NET 11 WinForms (PerMonitorV2) · Zero External NuGet · Developer: Recep Arda KAHRAMAN"),
+        ["AboutTechFooter"] = ("v3.0.0 · .NET 11 WinForms (PerMonitorV2) · Sıfır Harici NuGet · Geliştirici: Recep Arda KAHRAMAN", "v3.0.0 · .NET 11 WinForms (PerMonitorV2) · Zero External NuGet · Developer: Recep Arda KAHRAMAN"),
         ["AboutDevRolePill"] = ("Geliştirici", "Developer"),
-        ["AboutTechLineCompact"] = ("v2.0 · .NET 11 WinForms · Sıfır Harici NuGet", "v2.0 · .NET 11 WinForms · Zero External NuGet"),
+        ["AboutTechLineCompact"] = ("v3.0.0 · .NET 11 WinForms · Sıfır Harici NuGet", "v3.0.0 · .NET 11 WinForms · Zero External NuGet"),
         ["AboutDevSubtitleFormat"] = ("{0} · .NET 11 WinForms · 0 Harici NuGet", "{0} · .NET 11 WinForms · 0 External NuGet"),
-        ["AboutCopyrightLine"] = ("© 2026 Recep Arda KAHRAMAN · Kişisel masaüstü projesi", "© 2026 Recep Arda KAHRAMAN · Personal desktop project"),
+        ["AboutCopyrightLine"] = ("© 2026–2027 Recep Arda KAHRAMAN · Açık kaynak portföy projesi", "© 2026–2027 Recep Arda KAHRAMAN · Open-source portfolio project"),
+        ["AboutGitHubRepoBtn"] = ("GitHub Deposu", "GitHub Repository"),
+        ["AboutFeedbackBtn"] = ("Hata / Geri Bildirim", "Issues & Feedback"),
+        ["AboutWebAppBtn"] = ("Web Uygulaması", "Web App"),
         ["AboutThirdPartyNotice"] = ("Üçüncü Taraf Bildirimi: Bu uygulama harici NuGet paketi içermez; yalnızca Microsoft .NET ve yerleşik Windows API'leri (WinForms, DPAPI, Windows.Media.Ocr, winmm.dll, uxtheme.dll) kullanılır. Gemini API kullanımı Google API koşullarına tabidir.", "Third-Party Notice: This application includes no external NuGet packages; it relies solely on Microsoft .NET and built-in Windows APIs (WinForms, DPAPI, Windows.Media.Ocr, winmm.dll, uxtheme.dll). Gemini API usage is subject to Google API terms."),
 
         ["VoicePickerTitle"] = ("Birden Fazla Eşleşme Bulundu — Seçim Yapın", "Multiple Matches Found — Select One"),

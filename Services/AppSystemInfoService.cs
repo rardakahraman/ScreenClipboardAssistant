@@ -29,7 +29,7 @@ public sealed record AppSystemInfoSnapshot(
 /// </summary>
 public static class AppSystemInfoService
 {
-    private const string FallbackVersion = "2.0.0";
+    private const string FallbackVersion = "3.0.0";
 
     public static string GetAppVersion()
     {

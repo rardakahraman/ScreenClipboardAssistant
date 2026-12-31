@@ -471,3 +471,66 @@ Odaklanmanı istediğim alanlar:
 
 #### Manuel Müdahaleler / Düzeltmeler
 - `/grill-me` oturumunda tüm son cila maddeleri (WinForms `PrivacyGuardService` senkronu, 65sn cold-start timeout + Web uyanma göstergesi, canlı linkli v3.0.0 `README.md`, `<Version>3.0.0</Version>` ve yerel `*.db` temizliği) onaylandı; git commit, `main`'e merge ve push işlemleri kullanıcı kontrolüne bırakıldı.
+
+---
+
+### 2027-01-01 — Faz 3G — Ürün Dili Sadeleştirme, 2 Kolonlu Giriş Ekranı, Dosya Dropzone ve Web + WinForms Hakkında/İletişim Senkronizasyonu
+
+#### Kritik Promptlar
+```text
+ScreenClipboardAssistant v3.0.0 için web arayüzünün dil/tasarım bütünlüğünü yükseltme, ilk bakışta anlaşılırlığı artırma ve Web + WinForms "Hakkında / İletişim" alanlarını senkronize etme güncellemesini .agents/rules/ kurallarına uyarak doğrudan uygula.
+
+ÖNEMLİ — ARA ONAY İÇİN DURMA VE /teamwork BAŞLATMA:
+Doğrudan uygula, derle, test et ve sonucu raporla (yalnızca terminal komutları için standart izin isteyebilirsin).
+
+Kritik Sınırlar:
+- `web/` klasörü sıfır build aracı, sıfır `node_modules` ve harici CDN olmadan saf HTML5/CSS3/ES6 kalacak.
+- `web/` içinde `innerHTML`, `outerHTML`, `document.write` veya `eval(` KULLANMA; tüm dinamik içerikleri `textContent` ve güvenli DOM düğümleriyle oluştur.
+- `web/config.js` içindeki canlı Render URL'sine dokunma.
+- Mevcut TR/EN `GİZLENDİ` / `REDACTED` maskeleme görünümünü, imleç ışıltısını ve koyu/açık tema desteğini koru.
+- Backend API sözleşmesini bozma, yeni EF Core migration üretme, WinForms projesine (`ScreenClipboardAssistant.csproj`) yeni NuGet ekleme.
+
+Yapılacaklar:
+
+1. Arayüz Dilinin Sadeleştirilmesi (Jargon Temizliği — `web/i18n.js`, `web/index.html`, `web/app.js`):
+   - Son kullanıcıya görünen tüm ham API/kod alan adlarını kaldır ve yerine doğal, sade, akıcı TR/EN ifadeler yaz:
+     - `Sunucuda Gemini AI analizi çalıştır (runGeminiAnalysis)` → `Kaydederken yapay zekâ ile analiz et` / `Analyze with AI on save`
+     - `Maskelenmiş OCR Metni (redactedOcrText)` → `Maskelenmiş Metin` / `Redacted Text`
+     - `Kullanılan Prompt (promptUsed)` → `Analiz Talimatı` / `Analysis Prompt`
+     - `AI Analiz Sonucu (analysisResult)` → `Yapay Zekâ Analizi` / `AI Analysis`
+     - Diğer sekme, form, modal ve butonlardaki benzer teknik parantezleri ve sert ifadeleri de aynı ürün diline göre sadeleştir.
+   - Her ana sekmenin (`Kayıtlarım`, `Yeni Kayıt`, `Prompt Şablonları`, `Admin Paneli`) üstüne yalnızca 1 kısa satırlık, düşük kontrastlı açıklayıcı başlık alt metni ekle (kalabalık yapmadan kullanıcıya o ekranda ne yapacağını hemen hissettirsin).
+
+2. Minimal ve Anlaşılır Giriş Ekranı (`web/index.html`, `web/styles.css`, `web/i18n.js`):
+   - Giriş ekranını sade bir tasarım diliyle (masaüstünde ferah iki kolonlu dengeli düzen, mobilde tek kolon) yeniden konumlandır:
+     - Sol tarafta (veya mobilde üstte): uygulama simgesi, net ve kısa bir ana değer önerisi (TR/EN) ve en fazla 3 tek satırlık zarif özellik maddesi (ör. OCR ile anlık yakalama, otomatik gizlilik maskelemesi, masaüstü–web senkronizasyonu).
+     - Sağ tarafta: mevcut giriş/kayıt kartı.
+   - `API Sunucu Adresi` ayarını kartın altında varsayılan olarak kapalı, çok sade bir metin bağlantısı/açılır alan olarak tut ki standart kullanıcının dikkatini dağıtmasın.
+
+3. Görsel Bütünlük ve Ham Bileşenlerin Düzenlenmesi (`web/styles.css`, `web/index.html`, `web/app.js`):
+   - `Yeni Kayıt` ekranındaki varsayılan beyaz tarayıcı `Dosya Seç` input'unu gizleyip yerine koyu/açık temayla uyumlu, ince kesikli veya mat kenarlıklı, ikonlu şık bir dosya seçme/sürükle-bırak alanı (dropzone) yap; seçilen dosya adını ve kaldırma seçeneğini temiz göster.
+   - Kart içi boşluklar, tipografi hiyerarşisi (başlık/gövde/yardımcı metin kontrastı), input focus halkaları ve buton ağırlıkları arasında tutarlılık sağla; saf siyah / koyu gri ve dengeli açık tema çizgisini koru.
+   - `375px–390px` mobil ve geniş masaüstü ekranlarda sıfır yatay taşmayı doğrula.
+
+4. Hakkında / İletişim Alanı (Web + WinForms Senkronizasyonu):
+   - Önce depodaki mevcut WinForms dosyalarını (`Forms/`, `UI/`, `MainForm`, `About*`, `Settings*`) ve `README.md` dosyasını inceleyerek şu anki sürüm, geliştirici, GitHub deposu ve iletişim/bağlantı bilgilerini tespit et (gerçek olmayan e-posta/link uydurma; eksik bilgi varsa yalnızca mevcut doğrulanmış depo/geliştirici bilgilerini kullan).
+   - **Web (`web/`):** Hem giriş ekranının alt bilgisinden hem de giriş sonrası alt bilgiden/yan menüden ulaşılabilen sade `Hakkında` ve `İletişim` bağlantıları ekle. Tıklandığında mevcut modal veya görünüm stiliyle uyumlu, TR/EN destekli bir pencere/görünüm açılsın (uygulama sürümü `v3.0.0`, kısa açıklama, gizlilik yaklaşımı, geliştirici adı, GitHub deposu ve hata/geri bildirim bağlantısı).
+   - **WinForms:** Masaüstü uygulamasındaki mevcut Hakkında / İletişim (veya Ayarlar içindeki ilgili) bölümü Web'deki bilgilerle birebir güncel ve tutarlı hâle getir (`v3.0.0`, geliştirici, GitHub deposu, kısa açıklama). Mevcut WinForms görsel dilini ve düzenini koru.
+
+5. Doğrulama ve `PROMPTS.md`:
+   - `dotnet build ScreenClipboardAssistant.sln` (0 hata) ve `dotnet test tests/ScreenClipboardAssistant.Tests/ScreenClipboardAssistant.Tests.csproj` çalıştır.
+   - `web/` içinde `innerHTML`, `outerHTML`, `document.write`, `eval(` olmadığını doğrula.
+   - `PROMPTS.md` sonuna güncel tarihle bu adımı ve gönderdiğim promptun birebir tam hâlini ekle.
+```
+
+#### Kullanılan Slash Command'lar
+- Bu fazda slash command kullanılmadı; doğrudan oturum üzerinden uygulandı ve doğrulandı.
+
+#### Çıktı Özeti
+- **Jargon Temizliği & Sekme Alt Başlıkları (`web/i18n.js`, `web/index.html`):** Tüm ham alan adları (`runGeminiAnalysis`, `redactedOcrText`, `promptUsed`, `analysisResult`, `/health Test`, `API Base URL`) doğal TR/EN ürün diline çevrildi; her ana sekmenin üstüne 1 satırlık düşük kontrastlı açıklayıcı alt metin eklendi.
+- **2 Kolonlu Minimal Giriş Ekranı & Tema Uyumlu Dropzone (`web/index.html`, `web/styles.css`, `web/app.js`):** Masaüstünde 2 kolonlu değer önerisi + 3 özellik maddesi ve sadeleştirilmiş gelişmiş sunucu bağlantısı alanı; `Yeni Kayıt` ekranında koyu/açık tema uyumlu tıklama ve sürükle-bırak destekli dosya seçici (dropzone) ve tek tıkla kaldırma butonu eklendi.
+- **Web + WinForms Hakkında / İletişim Senkronizasyonu:** Doğrulanmış depo/geliştirici bilgileriyle (`v3.0.0`, `Recep Arda KAHRAMAN`, `https://github.com/rardakahraman/ScreenClipboardAssistant`, Issues ve canlı Web linki) Web alt bilgisine TR/EN `Hakkında` / `İletişim` modalı; WinForms `SettingsDialog` Hakkında sekmesine, `LocalizationService` ve `AppSystemInfoService` içine aynı güncel `v3.0.0` bilgileri ve GitHub/Geri Bildirim/Web bağlantıları eklendi.
+- **Doğrulama:** `dotnet build ScreenClipboardAssistant.sln` **6/6 proje, 0 uyarı / 0 hata**; `dotnet test` **96/96 geçti**; `web/` XSS kontrolü **0 eşleşme**.
+
+#### Manuel Müdahaleler / Düzeltmeler
+- Hiçbir uydurma e-posta veya harici bağlantı eklenmedi; iletişim ve geri bildirim için yalnızca `git remote -v` ile doğrulanan resmi GitHub deposu ve Issues sayfası kullanıldı.
