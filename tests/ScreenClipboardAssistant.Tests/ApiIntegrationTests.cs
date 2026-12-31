@@ -32,6 +32,20 @@ public sealed class ApiIntegrationTests
     }
 
     [Fact]
+    public async Task HealthEndpoint_AllowsAnonymousAccess_AndReturnsOkJson()
+    {
+        await using var factory = new TestApiFactory();
+        using var client = factory.CreateClient();
+
+        var response = await client.GetAsync("/health");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal("ok", doc.RootElement.GetProperty("status").GetString());
+        Assert.Equal("ScreenClipboardAssistant.Api", doc.RootElement.GetProperty("service").GetString());
+    }
+
+    [Fact]
     public async Task Startup_RunsMigrationsAndIdempotentSeeding_WithConfiguredAccountsTemplatesAndSamples()
     {
         await using var factory = new TestApiFactory();

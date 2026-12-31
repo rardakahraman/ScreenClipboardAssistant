@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#09090b">
+  <meta name="description" content="ScreenClipboardAssistant v3.0.0 — Mobil uyumlu bulut kayıt, şablon ve analiz arayüzü">
+  <title>ScreenClipboardAssistant — Bulut Web</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <span class="brand-mark" aria-hidden="true">SCA</span>
+        <div>
+          <h1 class="brand-title">ScreenClipboardAssistant</h1>
+          <p class="brand-subtitle">v3.0.0 Bulut İstemcisi</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="userChip" class="user-chip hidden"></span>
+        <button id="themeToggleBtn" type="button" class="btn btn-ghost btn-sm" aria-label="Tema Değiştir">Açık Tema</button>
+        <button id="logoutBtn" type="button" class="btn btn-danger btn-sm hidden">Çıkış</button>
+      </div>
+    </header>
+
+    <div id="globalAlert" class="alert hidden" role="status" aria-live="polite"></div>
+
+    <!-- AUTH VIEW -->
+    <main id="authSection" class="container auth-container">
+      <section class="card auth-card">
+        <div class="segmented" role="tablist" aria-label="Kimlik Doğrulama">
+          <button id="tabLoginBtn" type="button" class="seg-btn active" role="tab" aria-selected="true">Giriş Yap</button>
+          <button id="tabRegisterBtn" type="button" class="seg-btn" role="tab" aria-selected="false">Kayıt Ol</button>
+        </div>
+
+        <form id="loginForm" class="stack-md" novalidate>
+          <div class="field">
+            <label for="loginEmail">E-posta</label>
+            <input id="loginEmail" type="email" autocomplete="email" placeholder="ornek@alanadi.com" required>
+          </div>
+          <div class="field">
+            <label for="loginPassword">Şifre</label>
+            <input id="loginPassword" type="password" autocomplete="current-password" placeholder="••••••••" required>
+          </div>
+          <button id="loginSubmitBtn" type="submit" class="btn btn-primary btn-full">Giriş Yap</button>
+        </form>
+
+        <form id="registerForm" class="stack-md hidden" novalidate>
+          <div class="field">
+            <label for="registerDisplayName">Görünen Ad</label>
+            <input id="registerDisplayName" type="text" autocomplete="name" placeholder="Ad Soyad" minlength="2" maxlength="100" required>
+          </div>
+          <div class="field">
+            <label for="registerEmail">E-posta</label>
+            <input id="registerEmail" type="email" autocomplete="email" placeholder="ornek@alanadi.com" required>
+          </div>
+          <div class="field">
+            <label for="registerPassword">Şifre (en az 8 karakter, büyük/küçük harf ve rakam)</label>
+            <input id="registerPassword" type="password" autocomplete="new-password" placeholder="En az 8 karakter" minlength="8" required>
+          </div>
+          <button id="registerSubmitBtn" type="submit" class="btn btn-primary btn-full">Hesap Oluştur</button>
+        </form>
+
+        <details class="api-override-box">
+          <summary>API Sunucu Adresi (İsteğe Bağlı Değiştir)</summary>
+          <div class="stack-sm mt-sm">
+            <div class="field">
+              <label for="authApiUrlInput">API Base URL</label>
+              <input id="authApiUrlInput" type="url" placeholder="http://localhost:5000">
+            </div>
+            <div class="row-wrap">
+              <button id="authSaveApiUrlBtn" type="button" class="btn btn-secondary btn-sm">Adresi Uygula</button>
+              <button id="authResetApiUrlBtn" type="button" class="btn btn-ghost btn-sm">Varsayılana Dön</button>
+              <button id="authHealthBtn" type="button" class="btn btn-ghost btn-sm">Bağlantıyı Test Et</button>
+            </div>
+          </div>
+        </details>
+      </section>
+    </main>
+
+    <!-- AUTHENTICATED WORKSPACE -->
+    <main id="workspaceSection" class="container hidden">
+      <nav class="main-nav" aria-label="Ana Menü">
+        <button type="button" class="nav-btn active" data-view="captures">Kayıtlarım</button>
+        <button type="button" class="nav-btn" data-view="new-capture">Yeni Kayıt</button>
+        <button type="button" class="nav-btn" data-view="templates">Prompt Şablonları</button>
+        <button id="adminNavBtn" type="button" class="nav-btn hidden" data-view="admin">Admin Paneli</button>
+      </nav>
+
+      <!-- VIEW: CAPTURES -->
+      <section id="view-captures" class="view-section stack-md">
+        <div class="card">
+          <div class="filter-grid">
+            <div class="field">
+              <label for="captureSearchInput">Ara</label>
+              <input id="captureSearchInput" type="search" placeholder="Başlık, OCR metni veya analiz...">
+            </div>
+            <div class="field">
+              <label for="captureSourceFilter">Kaynak Türü</label>
+              <select id="captureSourceFilter">
+                <option value="">Tümü</option>
+                <option value="ScreenSnip">Ekran Kesiti (ScreenSnip)</option>
+                <option value="ClipboardText">Pano Metni (ClipboardText)</option>
+                <option value="ClipboardImage">Pano Görseli (ClipboardImage)</option>
+                <option value="FileText">Metin Dosyası (FileText)</option>
+                <option value="FileImage">Görsel Dosyası (FileImage)</option>
+                <option value="FilePdf">PDF Dosyası (FilePdf)</option>
+                <option value="ApiUpload">API Yüklemesi (ApiUpload)</option>
+              </select>
+            </div>
+            <div class="filter-actions">
+              <button id="captureFilterBtn" type="button" class="btn btn-primary">Filtrele</button>
+              <button id="captureRefreshBtn" type="button" class="btn btn-secondary">Yenile</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="capturesList" class="card-grid"></div>
+        <div id="capturesEmpty" class="empty-state hidden">Henüz eşleşen kayıt bulunmuyor.</div>
+
+        <div id="capturesPagination" class="pagination hidden">
+          <button id="capturesPrevBtn" type="button" class="btn btn-secondary btn-sm">Önceki</button>
+          <span id="capturesPageInfo" class="muted-text"></span>
+          <button id="capturesNextBtn" type="button" class="btn btn-secondary btn-sm">Sonraki</button>
+        </div>
+      </section>
+
+      <!-- VIEW: NEW CAPTURE -->
+      <section id="view-new-capture" class="view-section stack-md hidden">
+        <div class="card">
+          <h2 class="section-title">Yeni Bulut Kaydı Oluştur</h2>
+          <p class="muted-text mb-md">
+            Girilen OCR metni ve prompt, sunucu tarafındaki <strong>PrivacyGuard</strong> tarafından TCKN, IBAN, kredi kartı, API anahtarı ve iletişim bilgilerine karşı otomatik olarak maskelenir.
+          </p>
+
+          <form id="newCaptureForm" class="stack-md" novalidate>
+            <div class="two-col">
+              <div class="field">
+                <label for="newCaptureTitle">Başlık *</label>
+                <input id="newCaptureTitle" type="text" maxlength="200" placeholder="Örn: Toplantı Notu veya Hata Ekranı" required>
+              </div>
+              <div class="field">
+                <label for="newCaptureSource">Kaynak Türü</label>
+                <select id="newCaptureSource">
+                  <option value="ApiUpload">API Yüklemesi (ApiUpload)</option>
+                  <option value="ScreenSnip">Ekran Kesiti (ScreenSnip)</option>
+                  <option value="ClipboardText">Pano Metni (ClipboardText)</option>
+                  <option value="ClipboardImage">Pano Görseli (ClipboardImage)</option>
+                  <option value="FileText">Metin Dosyası (FileText)</option>
+                  <option value="FileImage">Görsel Dosyası (FileImage)</option>
+                  <option value="FilePdf">PDF Dosyası (FilePdf)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="newCaptureOcrText">OCR / İçerik Metni</label>
+              <textarea id="newCaptureOcrText" rows="5" maxlength="32000" placeholder="Metni buraya yapıştırın (hassas veriler sunucuda otomatik maskelenir)..."></textarea>
+            </div>
+
+            <div class="two-col">
+              <div class="field">
+                <label for="newCaptureTemplateSelect">Kayıtlı Şablon Seç (İsteğe Bağlı)</label>
+                <select id="newCaptureTemplateSelect">
+                  <option value="">Özel prompt yaz</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="newCaptureImageFile">Görsel Ekle (İsteğe Bağlı, PNG/JPG/WEBP, maks. 10 MB)</label>
+                <input id="newCaptureImageFile" type="file" accept="image/png,image/jpeg,image/webp">
+                <span id="newCaptureImageHint" class="muted-text"></span>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="newCapturePrompt">Prompt / Analiz Talimatı</label>
+              <textarea id="newCapturePrompt" rows="3" maxlength="4000" placeholder="Örn: Önemli maddeleri özetle ve aksiyon listesi çıkar..."></textarea>
+            </div>
+
+            <label class="checkbox-row">
+              <input id="newCaptureRunGemini" type="checkbox">
+              <span>Sunucuda Gemini AI analizi çalıştır (<code>runGeminiAnalysis</code>)</span>
+            </label>
+
+            <div class="row-wrap">
+              <button id="newCaptureSubmitBtn" type="submit" class="btn btn-primary">Kaydı Gönder</button>
+              <button id="newCaptureResetBtn" type="button" class="btn btn-ghost">Formu Temizle</button>
+            </div>
+          </form>
+
+          <div id="newCaptureResultBox" class="result-panel hidden mt-md">
+            <h3 class="subsection-title">Kayıt Oluşturuldu</h3>
+            <div id="newCaptureWarningBox" class="warning-banner hidden"></div>
+            <p id="newCapturePrivacyInfo" class="muted-text"></p>
+            <div id="newCaptureAnalysisWrap" class="hidden mt-sm">
+              <div class="field-label">AI Analiz Sonucu</div>
+              <pre id="newCaptureAnalysisText" class="code-box"></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: PROMPT TEMPLATES -->
+      <section id="view-templates" class="view-section stack-md hidden">
+        <div class="card">
+          <h2 class="section-title">Yeni Kişisel Prompt Şablonu</h2>
+          <form id="personalTemplateForm" class="stack-md" novalidate>
+            <div class="field">
+              <label for="personalTemplateTitle">Şablon Başlığı *</label>
+              <input id="personalTemplateTitle" type="text" maxlength="120" placeholder="Örn: Haftalık Durum Özeti" required>
+            </div>
+            <div class="field">
+              <label for="personalTemplateText">Prompt Metni *</label>
+              <textarea id="personalTemplateText" rows="3" maxlength="4000" placeholder="İçeriği maddeler halinde özetle..." required></textarea>
+            </div>
+            <div>
+              <button id="personalTemplateSubmitBtn" type="submit" class="btn btn-primary">Kişisel Şablon Ekle</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="row-between">
+          <h2 class="section-title">Erişilebilir Şablonlar</h2>
+          <button id="templatesRefreshBtn" type="button" class="btn btn-secondary btn-sm">Yenile</button>
+        </div>
+        <div id="templatesList" class="card-grid"></div>
+        <div id="templatesEmpty" class="empty-state hidden">Kayıtlı prompt şablonu bulunamadı.</div>
+      </section>
+
+      <!-- VIEW: ADMIN PANEL -->
+      <section id="view-admin" class="view-section stack-md hidden">
+        <div class="row-between">
+          <h2 class="section-title">Yönetici Özeti</h2>
+          <button id="adminRefreshBtn" type="button" class="btn btn-secondary btn-sm">Yenile</button>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card">
+            <span class="stat-label">Toplam Kullanıcı</span>
+            <strong id="statTotalUsers" class="stat-value">-</strong>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Toplam Kayıt</span>
+            <strong id="statTotalCaptures" class="stat-value">-</strong>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Global Şablon</span>
+            <strong id="statGlobalTemplates" class="stat-value">-</strong>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Kişisel Şablon</span>
+            <strong id="statPersonalTemplates" class="stat-value">-</strong>
+          </article>
+        </div>
+
+        <div class="card">
+          <h3 class="subsection-title">Global Prompt Şablonu Ekle</h3>
+          <form id="globalTemplateForm" class="stack-md" novalidate>
+            <div class="field">
+              <label for="globalTemplateTitle">Şablon Başlığı *</label>
+              <input id="globalTemplateTitle" type="text" maxlength="120" placeholder="Örn: Teknik Hata Çözümleyici" required>
+            </div>
+            <div class="field">
+              <label for="globalTemplateText">Prompt Metni *</label>
+              <textarea id="globalTemplateText" rows="3" maxlength="4000" placeholder="Tüm kullanıcıların erişebileceği sistem şablonu..." required></textarea>
+            </div>
+            <div>
+              <button id="globalTemplateSubmitBtn" type="submit" class="btn btn-primary">Global Şablon Ekle</button>
+            </div>
+          </form>
+        </div>
+
+        <h3 class="subsection-title">Global Şablonlar</h3>
+        <div id="adminTemplatesList" class="card-grid"></div>
+        <div id="adminTemplatesEmpty" class="empty-state hidden">Global şablon bulunamadı.</div>
+      </section>
+
+      <!-- API URL QUICK SETTINGS FOOTER -->
+      <footer class="workspace-footer">
+        <details class="api-override-box">
+          <summary>API Bağlantı Ayarı (<span id="activeApiUrlLabel"></span>)</summary>
+          <div class="row-wrap mt-sm">
+            <input id="workspaceApiUrlInput" type="url" class="flex-1" placeholder="http://localhost:5000">
+            <button id="workspaceSaveApiUrlBtn" type="button" class="btn btn-secondary btn-sm">Güncelle</button>
+            <button id="workspaceHealthBtn" type="button" class="btn btn-ghost btn-sm">/health Test</button>
+          </div>
+        </details>
+      </footer>
+    </main>
+  </div>
+
+  <!-- CAPTURE DETAIL MODAL -->
+  <div id="captureModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="modalTitle" class="section-title">Kayıt Detayı</h2>
+          <p id="modalMeta" class="muted-text"></p>
+        </div>
+        <button id="modalCloseBtn" type="button" class="btn btn-ghost btn-sm" aria-label="Kapat">Kapat</button>
+      </div>
+
+      <div class="modal-body stack-md">
+        <div id="modalWarningBanner" class="warning-banner hidden"></div>
+        <div id="modalPrivacySummary" class="muted-text hidden"></div>
+
+        <div id="modalImageSection" class="hidden stack-sm">
+          <div class="field-label">Ekli Görsel</div>
+          <div id="modalImageContainer" class="modal-image-box"></div>
+        </div>
+
+        <div>
+          <div class="field-label">Maskelenmiş OCR Metni (redactedOcrText)</div>
+          <pre id="modalOcrText" class="code-box"></pre>
+        </div>
+
+        <div>
+          <div class="field-label">Kullanılan Prompt (promptUsed)</div>
+          <pre id="modalPromptText" class="code-box"></pre>
+        </div>
+
+        <div>
+          <div class="field-label">AI Analiz Sonucu (analysisResult)</div>
+          <pre id="modalAnalysisText" class="code-box"></pre>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="modalDeleteBtn" type="button" class="btn btn-danger">Kaydı Sil</button>
+        <button id="modalDoneBtn" type="button" class="btn btn-secondary">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./config.js"></script>
+  <script src="./app.js" defer></script>
+</body>
+</html>

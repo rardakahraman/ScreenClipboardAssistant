@@ -615,7 +615,8 @@ public sealed class MainControlForm : Form
                 SyncClipboardWatcherFromSettings();
                 ApplyLocalization();
             },
-            initialTabIndex: initialTabIndex);
+            initialTabIndex: initialTabIndex,
+            historyRepository: _historyRepository);
 
         dialog.ShowDialog(Visible ? this : null);
     }

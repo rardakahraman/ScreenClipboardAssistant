@@ -28,6 +28,7 @@ COPY --from=build /app/publish .
 USER app
 
 ENV ASPNETCORE_URLS=http://+:8080
+ENV Database__Provider=Sqlite
 ENV ConnectionStrings__DefaultConnection="Data Source=/app/data/screenclipboard.db"
 
 EXPOSE 8080

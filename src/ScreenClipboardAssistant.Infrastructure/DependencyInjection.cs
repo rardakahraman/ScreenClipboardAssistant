@@ -31,23 +31,22 @@ public static class DependencyInjection
                 "Connection string 'ConnectionStrings:DefaultConnection' is not configured.");
         }
 
-        var providerSetting = configuration["Database:Provider"];
-        var provider = string.IsNullOrWhiteSpace(providerSetting)
-            ? "Sqlite"
-            : providerSetting.Trim();
+        var provider = DatabaseConfigurationHelper.ResolveProvider(configuration["Database:Provider"]);
 
-        services.AddDbContext<AppDbContext>(options =>
+        switch (provider)
         {
-            switch (provider.ToLowerInvariant())
-            {
-                case "sqlite":
-                    options.UseSqlite(connectionString);
-                    break;
-                default:
-                    throw new InvalidOperationException(
-                        $"Unsupported database provider '{provider}'. Supported providers: Sqlite.");
-            }
-        });
+            case DatabaseProviderKind.Sqlite:
+                services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
+                break;
+
+            case DatabaseProviderKind.PostgreSql:
+                var normalizedConnectionString =
+                    DatabaseConfigurationHelper.NormalizePostgreSqlConnectionString(connectionString);
+                services.AddDbContext<PostgreSqlAppDbContext>(options =>
+                    options.UseNpgsql(normalizedConnectionString));
+                services.AddScoped<AppDbContext>(sp => sp.GetRequiredService<PostgreSqlAppDbContext>());
+                break;
+        }
 
         services
             .AddIdentityCore<ApplicationUser>(options =>

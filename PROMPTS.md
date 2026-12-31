@@ -169,3 +169,86 @@ Yapılacaklar:
 - `/teamwork` öncesi mülakatta şu kararlar verildi: görev istemi onayıyla ekibin ara onay beklemeden Faz 2'yi uçtan uca uygulaması; `POST /api/v1/captures` isteğinde Gemini API anahtarı tanımlı değilse kaydın `PrivacyGuard` maskelemesiyle saklanıp çökmeden kontrollü uyarı dönülmesi; ek araç/komut kısıtlaması konmaması; doğrulama için yalnızca depo içi kurallar, servisler ve standart derleme/test/denetim akışının kullanılması.
 - Yerel ortamda `docker` CLI bulunmadığı için `Dockerfile` derlemesi Faz 3 bulut yayınına bırakıldı.
 - `git status -s` kontrolünde `GATE_RESULT.md` dosyasının repoda oluşturulmadığı (IDE'nin dahili doğrulama raporu olduğu) doğrulandı.
+
+---
+
+### 2026-12-31 — Faz 3A: PostgreSQL/Bulut Deploy Uyumluluğu, WinForms Yerleşik HttpClient Entegrasyonu ve Mobil Uyumlu Web Arayüzü
+
+#### Kritik Promptlar
+```text
+ScreenClipboardAssistant v3.0.0 için Faz 3A'yı (PostgreSQL/bulut deploy uyumluluğu, WinForms yerleşik HttpClient API entegrasyonu ve mobil uyumlu hafif Web arayüzü) .agents/rules/ altındaki tüm kurallara ve .agents/agents/ standartlarına uyarak doğrudan uygula.
+
+ÖNEMLİ — KESİNLİKLE ARA ONAY İÇİN DURMA VE /teamwork ALT AJAN KOORDİNATÖRÜ BAŞLATMA:
+Önceki plan ve tasarım kararları kullanıcı tarafından zaten verilmiş ve onaylanmıştır. Plan özeti sunup tekrar onay beklemeden doğrudan uçtan uca uygula, derle, test et ve sonucu raporla (yalnızca terminal komutları için IDE'nin kendi standart iznini isteyebilirsin).
+
+Önceden Onaylanan Kararlar:
+- `src/ScreenClipboardAssistant.Infrastructure/ScreenClipboardAssistant.Infrastructure.csproj` (`net9.0`) içine `Npgsql.EntityFrameworkCore.PostgreSQL` (9.0.x) eklenmesi onaylıdır.
+- PostgreSQL ve SQLite için provider'a özel EF Core migration yapısı ve PostgreSQL `InitialCreate` migration setinin üretilmesi onaylıdır.
+- WinForms bulut gönderim akışı YALNIZCA manuel "Son/Mevcut Kaydı Buluta Gönder" butonu olacaktır (otomatik buluta gönderme seçeneği eklenmeyecek).
+- Doğrulama için yerel `dotnet build`, `dotnet test`, API/Web statik kontrolleri ve salt okunur `kod-inceleyici.md` denetimi yeterlidir (harici canlı PostgreSQL ortamı yok).
+- `GATE_RESULT.md` dosyasını proje kök dizinine YAZMA (doğrulama özetini yalnızca yanıtında paylaş veya gerekirse `docs/` içine kaydet).
+
+Kritik Sınırlar:
+- Mevcut .NET 11 WinForms projesi (`ScreenClipboardAssistant.csproj`) KÖK DİZİNDE kalacak; TFM (`net11.0-windows10.0.19041.0`) değişmeyecek ve hiçbir klasörü (`Data/`, `Forms/`, `Interop/`, `Models/`, `Package/`, `Properties/`, `Services/`, `Shell/`, `UI/`) taşınmayacak.
+- WinForms projesine HİÇBİR harici NuGet paketi ekleme; yalnızca yerleşik `System.Net.Http.HttpClient`, `System.Text.Json` ve mevcut DPAPI güvenli saklama yapısını kullan.
+- Mevcut yerel `%LocalAppData%` deposu, sağ tık menüsü (`Shell/` + `Package/`), yerel OCR, Gizlilik Kalkanı, sesli komutlar, `.xlsx`/CSV export ve Gemini SSE özellikleri çevrimdışı modda birebir çalışmaya devam etsin. Kullanıcı giriş yapmamışsa veya API erişilemezse uygulama asla çökmesin ve ek uyarı çıkarmasın.
+- `EnsureCreated()` KULLANMA. API'de entity yerine yalnızca DTO kullan; hiçbir gerçek şifre, token veya API anahtarı hardcode etme.
+
+Yapılacaklar:
+
+1. PostgreSQL Desteği ve Bulut Deploy Uyumluluğu (Infrastructure + Api + Dockerfile):
+   - `Infrastructure` katmanına `net9.0` uyumlu `Npgsql.EntityFrameworkCore.PostgreSQL` (9.0.x) ekle.
+   - `Database:Provider` değerine göre ("Sqlite" varsayılan, "PostgreSql" bulut) sağlayıcıyı seç.
+   - Bulut sağlayıcılardan (Render/Neon/Supabase) `postgres://` veya `postgresql://` URI formatında gelen connection string'i `Infrastructure` DI içinde otomatik olarak `SSL Mode=Require` destekli Npgsql anahtar-değer formatına çevir.
+   - SQLite için mevcut migration'ları koru; PostgreSQL'de tip/annotation çakışması olmaması için provider'a özel ayrı migration seti (örn. `Migrations/Sqlite` ve `Migrations/PostgreSql`) veya ayrı DbContext/tasarım zamanı fabrikası ile PostgreSQL için `InitialCreate` migration'ını üret. `Database:SkipMigrateOnStartup` false iken seçili sağlayıcının migration'ları ve idempotent `DatabaseSeeder` başlangıçta çalışsın.
+   - `Api` katmanına anonim erişimli (Auth gerektirmeyen) `GET /health` ucu ekle (200 OK ve basit JSON durum dönsün).
+   - `Program.cs` veya `Dockerfile` içinde `PORT` ortam değişkenini destekle (`PORT` tanımlıysa `http://0.0.0.0:$PORT` dinlesin, yoksa mevcut varsayılan/8080 korunsun).
+   - `appsettings.example.json` dosyasını gerekirse yalnızca yer tutucu PostgreSQL/örnek notlarla güncelle.
+
+2. WinForms İstemcisi — İsteğe Bağlı Bulut Senkronizasyonu (Yerleşik HttpClient):
+   - Mevcut `Services/`, `Forms/`, `Models/`, koyu/açık tema ve TR/EN yerelleştirme yapısına uy.
+   - `Services/` altına yerleşik `HttpClient` kullanan hafif bir API/senkronizasyon servisi ekle (`login`, `register`, `logout`, `GET me`, `POST captures`, `GET captures`, `GET prompt-templates`). Tüm çağrılar `async/await` + `CancellationToken` ile olsun (`.Result`, `.Wait()` ve olay dışı `async void` yok). UI güncellemelerinde `IsDisposed`/`Disposing` + `InvokeRequired`/`BeginInvoke` kontrolü yap.
+   - JWT erişim token'ını mevcut DPAPI mekanizmasıyla güvenli sakla (düz metin `settings.json` içine yazma). 401/süresi dolmuş token durumunda oturumu temizleyip kullanıcıyı nazikçe bilgilendir.
+   - `Forms/SettingsDialog.cs` içine (veya küçük, sade bir "Bulut Hesabı / Senkronizasyon" bölümüne) şunları ekle:
+     - API Sunucu Adresi (Base URL) alanı ve bağlantıyı test et (`/health`) butonu
+     - E-posta / Şifre ile Giriş Yap, Kayıt Ol ve Çıkış Yap butonları + aktif kullanıcı/rol göstergesi
+     - Yalnızca manuel "Son/Mevcut Kaydı Buluta Gönder" butonu
+     - "Bulut Kayıtlarını / Şablonlarını Yenile" akışı
+
+3. Hafif, Mobil Uyumlu Web Arayüzü (`web/`):
+   - Kök dizindeki `web/` klasöründe derleme adımı gerektirmeyen (GitHub Pages veya Vercel'de doğrudan yayınlanabilen), sıfır build aracı ve `node_modules` olmadan saf HTML5 + CSS3 + ES6 JavaScript bir istemci oluştur.
+   - Minimalist, varsayılan olarak koyu tema (siyah/koyu gri ağırlıklı, yüksek kontrastlı) ve açık tema geçiş anahtarlı, Türkçe arayüzlü; 375px–390px mobil ekranlardan geniş masaüstüne kadar sıfır yatay taşmalı ve dokunmaya uygun butonlarla tam responsive olsun.
+   - Ana ekrana ekleme için temel `manifest.webmanifest` ve uygun mobil `viewport` meta etiketlerini ekle.
+   - `web/config.js` içinde `API_BASE_URL` tanımla (varsayılan `http://localhost:5000`; canlı yayında tek satırda güncellenebilir) ve giriş ekranında/ayarlarda isteğe bağlı geçici URL değiştirme imkânı sun.
+   - Tek sayfa içinde temiz geçişlerle şu görünümleri ekle:
+     - Giriş / Kayıt (`POST /api/v1/auth/login`, `POST /api/v1/auth/register`; `ProblemDetails` ve doğrulama hatalarını anlaşılır göster).
+     - Kayıtlarım (`GET /api/v1/captures` sayfalamalı/filtreli listeleme, `redactedOcrText`, `promptUsed`, `analysisResult`, `analysisWarning` ve silme butonlu detay modalı; görsel varsa `GET /api/v1/captures/{id}/image` ucunu `fetch` + Bearer token ile çekip Blob URL olarak göster ve modal kapanınca `URL.revokeObjectURL` ile temizle).
+     - Yeni Kayıt (başlık, kaynak türü, sunucu tarafı PrivacyGuard maskeleme notlu OCR metni, kayıtlı şablon seçimi veya özel prompt, `runGeminiAnalysis` anahtarı, isteğe bağlı Base64 görsel yükleme ve dönen `analysisWarning` uyarısının belirgin gösterimi).
+     - Prompt Şablonları (`GET /api/v1/prompt-templates`, kişisel şablon ekleme ve kendi şablonunu silme).
+     - Admin Paneli (yalnızca kullanıcının rollerinde `Admin` varsa görünür: `GET /api/v1/admin/stats` özet kartları ve global prompt şablonlarını listeleme/ekleme/silme).
+   - API bağlantısı veya CORS hatasında anlaşılır Türkçe hata mesajı göster; kullanıcı metinlerini DOM'a basarken XSS'e karşı `textContent` kullan.
+
+4. Testler, Salt Okunur Denetim ve `PROMPTS.md`:
+   - `ScreenClipboardAssistant.Tests` projesine en azından PostgreSQL URI-to-Npgsql connection string dönüştürücü ve `Database:Provider` seçim/doğrulama birim testlerini ekle.
+   - `dotnet build ScreenClipboardAssistant.sln` (WinForms dahil tüm 6 proje 0 hata ile derlenmeli).
+   - `dotnet test tests/ScreenClipboardAssistant.Tests/ScreenClipboardAssistant.Tests.csproj` (mevcut + yeni tüm testler geçmeli).
+   - `.agents/agents/kod-inceleyici.md` rolüyle salt okunur denetim özeti paylaş (WinForms'ta sıfır yeni NuGet, entity sızıntısı yok, `EnsureCreated()` yok, hardcode sır yok, XSS/async güvenliği tamam).
+   - Kök dizindeki `PROMPTS.md` dosyasının en altına `2026-12-31` tarihiyle Faz 3A kaydını ekle:
+     - `#### Kritik Promptlar` bölümünde bu promptu ÖZETLEME; gönderdiğim metnin birebir tam hâlini `text` kod bloğu içine yaz.
+     - `#### Kullanılan Slash Command'lar` bölümünde bu fazda doğrudan oturum kullanıldığını belirt.
+     - `#### Manuel Müdahaleler / Düzeltmeler` bölümüne: (1) ilk Faz 3A `/teamwork` oturumunun ara onay sırasında `Waiting for subagent` kilidinde kaldığı için proje dosyaları değişmeden kapatılıp tek seferlik doğrudan oturumla tamamlandığını, (2) WinForms bulut gönderiminin yalnızca manuel buton olarak sınırlandırıldığını ve (3) `GATE_RESULT.md` dosyasının kök dizinde bırakılmadığını ekle.
+```
+
+#### Kullanılan Slash Command'lar
+- Bu fazda slash command kullanılmadı; önceden onaylanan kararlarla tek seferlik doğrudan oturum üzerinden uçtan uca geliştirme ve doğrulama yapıldı.
+
+#### Çıktı Özeti
+- **PostgreSQL & Bulut Deploy:** `ScreenClipboardAssistant.Infrastructure.csproj` içine `Npgsql.EntityFrameworkCore.PostgreSQL` `9.0.4` eklendi; `DatabaseConfigurationHelper` (provider seçimi + `postgres://`/`postgresql://` URI → `SSL Mode=Require` destekli Npgsql dönüştürücü), `PostgreSqlAppDbContext`, `PostgreSqlDesignTimeDbContextFactory` ve `Persistence/Migrations/PostgreSql/` altında PostgreSQL `InitialCreate` migration seti üretildi. `Program.cs` içine `PORT` ortam değişkeni desteği ve anonim `GET /health` ucu, `Dockerfile` ve `appsettings.example.json` içine yer tutuculu PostgreSQL/provider ayarları eklendi.
+- **WinForms Yerleşik `HttpClient` Bulut Senkronizasyonu:** Sıfır harici NuGet kuralı korunarak `Services/CloudSyncService.cs`, `Data/SettingsStore.cs` (DPAPI şifreli JWT token saklama/temizleme), `Models/AnalysisModels.cs` (`AppSettings` bulut alanları), `Services/LocalizationService.cs` (TR/EN) ve `Forms/SettingsDialog.cs` ("Bulut Hesabı ve Senkronizasyon" kartı — Base URL + `/health` testi, Giriş/Kayıt/Çıkış, aktif kullanıcı/rol, yalnızca manuel "Son Kaydı Buluta Gönder" ve "Bulut Kayıtlarını / Şablonlarını Yenile") eklendi.
+- **Mobil Uyumlu Hafif Web Arayüzü (`web/`):** Sıfır build aracı ve `node_modules` olmadan `web/index.html`, `web/styles.css`, `web/config.js`, `web/app.js` ve `web/manifest.webmanifest` oluşturuldu; koyu/açık tema, 375px+ responsive düzen, `textContent` XSS koruması, Blob URL + `URL.revokeObjectURL` görsel önizleme, Giriş/Kayıt, Kayıtlarım, Yeni Kayıt, Prompt Şablonları ve Admin Paneli eklendi.
+- **Doğrulama:** `dotnet build ScreenClipboardAssistant.sln` tüm 6 projede **0 uyarı / 0 hata**; `dotnet test` **94/94 geçti** (74 mevcut + 20 yeni PostgreSQL/health testi); `.agents/agents/kod-inceleyici.md` salt okunur denetimi **`[ONAYLANDI]`** verdi.
+
+#### Manuel Müdahaleler / Düzeltmeler
+- İlk Faz 3A `/teamwork` oturumu ara onay sırasında `Waiting for subagent` kilidinde kaldığı için proje dosyaları değişmeden kapatılıp tek seferlik doğrudan oturumla tamamlandı.
+- WinForms bulut gönderim akışı yalnızca manuel "Son Kaydı Buluta Gönder" butonu olarak sınırlandırıldı (otomatik buluta gönderme eklenmedi).
+- `GATE_RESULT.md` dosyası proje kök dizininde bırakılmadı; doğrulama özeti yalnızca yanıt içinde paylaşıldı.

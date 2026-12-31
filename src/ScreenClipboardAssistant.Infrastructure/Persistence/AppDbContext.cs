@@ -16,6 +16,11 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     {
     }
 
+    protected AppDbContext(DbContextOptions options)
+        : base(options)
+    {
+    }
+
     public DbSet<CaptureRecord> CaptureRecords => Set<CaptureRecord>();
     public DbSet<CaptureImage> CaptureImages => Set<CaptureImage>();
     public DbSet<PromptTemplate> PromptTemplates => Set<PromptTemplate>();

@@ -164,6 +164,14 @@ public sealed class AppSettings
     public List<RecentExportEntry>? RecentExportedFiles { get; set; }
     public List<CustomPromptTemplate>? CustomTemplates { get; set; }
 
+    // Optional v3 Cloud API Sync (JWT token is strictly DPAPI-encrypted)
+    public string? CloudApiBaseUrl { get; set; }
+    public string? EncryptedCloudAccessToken { get; set; }
+    public string? CloudUserEmail { get; set; }
+    public string? CloudUserDisplayName { get; set; }
+    public List<string>? CloudUserRoles { get; set; }
+    public DateTimeOffset? CloudTokenExpiresAt { get; set; }
+
     public List<CustomPromptTemplate> GetOrInitTemplates()
     {
         CustomTemplates ??= CreateDefaultTemplates();

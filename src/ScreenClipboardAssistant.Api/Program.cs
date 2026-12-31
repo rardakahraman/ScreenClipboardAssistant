@@ -13,6 +13,14 @@ using ScreenClipboardAssistant.Infrastructure.Persistence.Seed;
 
 var builder = WebApplication.CreateBuilder(args);
 
+var configuredPort = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrWhiteSpace(configuredPort) &&
+    int.TryParse(configuredPort.Trim(), out var parsedPort) &&
+    parsedPort is > 0 and <= 65535)
+{
+    builder.WebHost.UseUrls($"http://0.0.0.0:{parsedPort}");
+}
+
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
@@ -136,6 +144,12 @@ if (app.Configuration.GetValue<bool>("Swagger:Enabled"))
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.MapGet("/health", () => Results.Ok(new
+{
+    status = "ok",
+    service = "ScreenClipboardAssistant.Api",
+    timestamp = DateTimeOffset.UtcNow
+})).AllowAnonymous();
 app.MapControllers();
 
 await app.RunAsync();

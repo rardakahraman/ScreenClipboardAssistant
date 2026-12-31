@@ -26,8 +26,11 @@ public sealed class SettingsDialog : Form
 
     private readonly SettingsStore _settingsStore;
     private readonly GeminiService _geminiService;
+    private readonly HistoryRepository _historyRepository;
+    private readonly CloudSyncService _cloudSyncService;
     private readonly Action? _onSettingsChanged;
     private readonly ToolTip _toolTip = new();
+    private CancellationTokenSource _cloudCts = new();
 
     // Segmented Tabs
     private readonly RoundedButton[] _tabButtons = new RoundedButton[4];
@@ -55,6 +58,22 @@ public sealed class SettingsDialog : Form
     private readonly CheckBox _privacyMaskFinanceIdCheck = new();
     private readonly CheckBox _privacyMaskContactCheck = new();
     private readonly Label _privacyOcrNoteLabel = new();
+
+    // Tab 1 (Card 3): Optional v3 Cloud Account & Sync
+    private readonly PillBadge _cloudStatusBadge = new();
+    private readonly RoundedInputPanel _cloudBaseUrlInput = new(monospace: true);
+    private readonly RoundedButton _cloudTestHealthBtn = new();
+    private readonly RoundedInputPanel _cloudEmailInput = new();
+    private readonly RoundedInputPanel _cloudPasswordInput = new();
+    private readonly RoundedInputPanel _cloudDisplayNameInput = new();
+    private readonly RoundedButton _cloudLoginBtn = new();
+    private readonly RoundedButton _cloudRegisterBtn = new();
+    private readonly RoundedButton _cloudLogoutBtn = new();
+    private readonly RoundedButton _cloudPushLatestBtn = new();
+    private readonly RoundedButton _cloudRefreshBtn = new();
+    private readonly Label _cloudAccountInfoLabel = new();
+    private readonly Label _cloudSyncSummaryLabel = new();
+    private readonly Label _cloudOfflineHintLabel = new();
 
     private static readonly string[] ThinkingLevelKeys = ["Auto", "MINIMAL", "LOW", "MEDIUM", "HIGH"];
 
@@ -135,10 +154,13 @@ public sealed class SettingsDialog : Form
         SettingsStore settingsStore,
         GeminiService geminiService,
         Action? onSettingsChanged = null,
-        int initialTabIndex = 0)
+        int initialTabIndex = 0,
+        HistoryRepository? historyRepository = null)
     {
         _settingsStore = settingsStore;
         _geminiService = geminiService;
+        _historyRepository = historyRepository ?? new HistoryRepository();
+        _cloudSyncService = new CloudSyncService(settingsStore);
         _onSettingsChanged = onSettingsChanged;
 
         DoubleBuffered = true;
@@ -528,7 +550,7 @@ public sealed class SettingsDialog : Form
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 1,
-            RowCount = 2
+            RowCount = 3
         });
         stack.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
 
@@ -693,9 +715,215 @@ public sealed class SettingsDialog : Form
         card.Controls.Add(grid);
 
         var privacyCard = BuildPrivacyGuardCard();
+        var cloudCard = BuildCloudSyncCard();
         stack.Controls.Add(card, 0, 0);
         stack.Controls.Add(privacyCard, 0, 1);
+        stack.Controls.Add(cloudCard, 0, 2);
         return stack;
+    }
+
+    private Control BuildCloudSyncCard()
+    {
+        var card = CreateSectionCard(bottomMargin: 8);
+        var grid = UiTheme.MarkCardBg(new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 2,
+            RowCount = 12
+        });
+        grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+
+        grid.Controls.Add(new Label
+        {
+            Text = LocalizationService.T("CardCloudSyncTitle"),
+            Font = UiTheme.TitleMd,
+            AutoSize = true,
+            UseMnemonic = false,
+            Anchor = AnchorStyles.Left,
+            Margin = new Padding(0, 0, 0, 10)
+        }, 0, 0);
+
+        _cloudStatusBadge.ShowDot = true;
+        _cloudStatusBadge.Anchor = AnchorStyles.Right;
+        _cloudStatusBadge.Margin = new Padding(0, 0, 0, 10);
+        grid.Controls.Add(_cloudStatusBadge, 1, 0);
+
+        grid.Controls.Add(new Label
+        {
+            Text = LocalizationService.T("CloudBaseUrlLabel"),
+            Font = UiTheme.LabelLg,
+            AutoSize = true,
+            UseMnemonic = false,
+            Margin = new Padding(0, 2, 0, 4)
+        }, 0, 1);
+
+        _cloudBaseUrlInput.Dock = DockStyle.Fill;
+        _cloudBaseUrlInput.Margin = new Padding(0, 0, 8, 10);
+        _cloudBaseUrlInput.InnerTextBox.PlaceholderText = CloudSyncService.DefaultBaseUrl;
+
+        _cloudTestHealthBtn.Text = LocalizationService.T("CloudTestHealthBtn");
+        _cloudTestHealthBtn.Variant = StitchButtonVariant.Secondary;
+        _cloudTestHealthBtn.Height = 36;
+        _cloudTestHealthBtn.SizeToContent(124, 20);
+        _cloudTestHealthBtn.Anchor = AnchorStyles.Right;
+        _cloudTestHealthBtn.Margin = new Padding(0, 0, 0, 10);
+        _cloudTestHealthBtn.Click += async (_, _) => await TestCloudHealthAsync();
+
+        grid.Controls.Add(_cloudBaseUrlInput, 0, 2);
+        grid.Controls.Add(_cloudTestHealthBtn, 1, 2);
+
+        grid.Controls.Add(new Label
+        {
+            Text = LocalizationService.T("CloudEmailLabel"),
+            Font = UiTheme.LabelLg,
+            AutoSize = true,
+            UseMnemonic = false,
+            Margin = new Padding(0, 2, 0, 4)
+        }, 0, 3);
+
+        _cloudEmailInput.Dock = DockStyle.Fill;
+        _cloudEmailInput.Margin = new Padding(0, 0, 0, 8);
+        _cloudEmailInput.InnerTextBox.PlaceholderText = "user@example.com";
+        grid.Controls.Add(_cloudEmailInput, 0, 4);
+        grid.SetColumnSpan(_cloudEmailInput, 2);
+
+        grid.Controls.Add(new Label
+        {
+            Text = LocalizationService.T("CloudPasswordLabel"),
+            Font = UiTheme.LabelLg,
+            AutoSize = true,
+            UseMnemonic = false,
+            Margin = new Padding(0, 2, 0, 4)
+        }, 0, 5);
+
+        _cloudPasswordInput.Dock = DockStyle.Fill;
+        _cloudPasswordInput.Margin = new Padding(0, 0, 0, 8);
+        _cloudPasswordInput.InnerTextBox.UseSystemPasswordChar = true;
+        _cloudPasswordInput.InnerTextBox.PlaceholderText = "••••••••";
+        grid.Controls.Add(_cloudPasswordInput, 0, 6);
+        grid.SetColumnSpan(_cloudPasswordInput, 2);
+
+        grid.Controls.Add(new Label
+        {
+            Text = LocalizationService.T("CloudDisplayNameLabel"),
+            Font = UiTheme.LabelLg,
+            AutoSize = true,
+            UseMnemonic = false,
+            Margin = new Padding(0, 2, 0, 4)
+        }, 0, 7);
+
+        _cloudDisplayNameInput.Dock = DockStyle.Fill;
+        _cloudDisplayNameInput.Margin = new Padding(0, 0, 0, 10);
+        _cloudDisplayNameInput.InnerTextBox.PlaceholderText = LocalizationService.IsEnglish ? "Optional display name" : "İsteğe bağlı görünen ad";
+        grid.Controls.Add(_cloudDisplayNameInput, 0, 8);
+        grid.SetColumnSpan(_cloudDisplayNameInput, 2);
+
+        var authBtnFlow = UiTheme.MarkCardBg(new FlowLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            WrapContents = true,
+            Dock = DockStyle.Top,
+            Margin = new Padding(0, 0, 0, 8)
+        });
+
+        _cloudLoginBtn.Text = LocalizationService.T("CloudLoginBtn");
+        _cloudLoginBtn.Variant = StitchButtonVariant.Primary;
+        _cloudLoginBtn.Height = 34;
+        _cloudLoginBtn.SizeToContent(98, 20);
+        _cloudLoginBtn.Margin = new Padding(0, 0, 8, 4);
+        _cloudLoginBtn.Click += async (_, _) => await CloudLoginAsync();
+
+        _cloudRegisterBtn.Text = LocalizationService.T("CloudRegisterBtn");
+        _cloudRegisterBtn.Variant = StitchButtonVariant.Secondary;
+        _cloudRegisterBtn.Height = 34;
+        _cloudRegisterBtn.SizeToContent(98, 20);
+        _cloudRegisterBtn.Margin = new Padding(0, 0, 8, 4);
+        _cloudRegisterBtn.Click += async (_, _) => await CloudRegisterAsync();
+
+        _cloudLogoutBtn.Text = LocalizationService.T("CloudLogoutBtn");
+        _cloudLogoutBtn.Variant = StitchButtonVariant.Destructive;
+        _cloudLogoutBtn.Height = 34;
+        _cloudLogoutBtn.SizeToContent(98, 20);
+        _cloudLogoutBtn.Margin = new Padding(0, 0, 0, 4);
+        _cloudLogoutBtn.Click += async (_, _) => await CloudLogoutAsync();
+
+        authBtnFlow.Controls.AddRange([_cloudLoginBtn, _cloudRegisterBtn, _cloudLogoutBtn]);
+        grid.Controls.Add(authBtnFlow, 0, 9);
+        grid.SetColumnSpan(authBtnFlow, 2);
+
+        var syncBtnFlow = UiTheme.MarkCardBg(new FlowLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            WrapContents = true,
+            Dock = DockStyle.Top,
+            Margin = new Padding(0, 0, 0, 8)
+        });
+
+        _cloudPushLatestBtn.Text = LocalizationService.T("CloudPushLatestBtn");
+        _cloudPushLatestBtn.Variant = StitchButtonVariant.Secondary;
+        _cloudPushLatestBtn.Height = 34;
+        _cloudPushLatestBtn.SizeToContent(196, 22);
+        _cloudPushLatestBtn.Margin = new Padding(0, 0, 8, 4);
+        _cloudPushLatestBtn.Click += async (_, _) => await CloudPushLatestAsync();
+
+        _cloudRefreshBtn.Text = LocalizationService.T("CloudRefreshBtn");
+        _cloudRefreshBtn.Variant = StitchButtonVariant.Secondary;
+        _cloudRefreshBtn.Height = 34;
+        _cloudRefreshBtn.SizeToContent(220, 22);
+        _cloudRefreshBtn.Margin = new Padding(0, 0, 0, 4);
+        _cloudRefreshBtn.Click += async (_, _) => await CloudRefreshAsync();
+
+        syncBtnFlow.Controls.AddRange([_cloudPushLatestBtn, _cloudRefreshBtn]);
+        grid.Controls.Add(syncBtnFlow, 0, 10);
+        grid.SetColumnSpan(syncBtnFlow, 2);
+
+        var infoStack = UiTheme.MarkCardBg(new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 1,
+            RowCount = 3,
+            Margin = new Padding(0)
+        });
+        infoStack.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+
+        _cloudAccountInfoLabel.Font = UiTheme.MonoSm;
+        _cloudAccountInfoLabel.AutoSize = true;
+        _cloudAccountInfoLabel.UseMnemonic = false;
+        _cloudAccountInfoLabel.Margin = new Padding(0, 2, 0, 4);
+        UiTheme.MarkSecondary(_cloudAccountInfoLabel);
+        _tabWrappableLabels[0].Add(_cloudAccountInfoLabel);
+
+        _cloudSyncSummaryLabel.Font = UiTheme.MonoSm;
+        _cloudSyncSummaryLabel.AutoSize = true;
+        _cloudSyncSummaryLabel.UseMnemonic = false;
+        _cloudSyncSummaryLabel.Margin = new Padding(0, 0, 0, 4);
+        UiTheme.MarkSecondary(_cloudSyncSummaryLabel);
+        _tabWrappableLabels[0].Add(_cloudSyncSummaryLabel);
+
+        _cloudOfflineHintLabel.Text = LocalizationService.T("CloudOfflineHint");
+        _cloudOfflineHintLabel.Font = UiTheme.LabelSm;
+        _cloudOfflineHintLabel.AutoSize = true;
+        _cloudOfflineHintLabel.UseMnemonic = false;
+        _cloudOfflineHintLabel.Margin = new Padding(0, 2, 0, 2);
+        UiTheme.MarkSecondary(_cloudOfflineHintLabel);
+        _tabWrappableLabels[0].Add(_cloudOfflineHintLabel);
+
+        infoStack.Controls.Add(_cloudAccountInfoLabel, 0, 0);
+        infoStack.Controls.Add(_cloudSyncSummaryLabel, 0, 1);
+        infoStack.Controls.Add(_cloudOfflineHintLabel, 0, 2);
+
+        grid.Controls.Add(infoStack, 0, 11);
+        grid.SetColumnSpan(infoStack, 2);
+
+        card.Controls.Add(grid);
+        return card;
     }
 
     private Control BuildPrivacyGuardCard()
@@ -768,7 +996,7 @@ public sealed class SettingsDialog : Form
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 1,
-            RowCount = 2
+            RowCount = 3
         });
         stack.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
 
@@ -2314,6 +2542,14 @@ public sealed class SettingsDialog : Form
             _cursorTrailCheck.Checked = settings.EnableCursorTrail;
             _showFloatingWidgetCheck.Checked = settings.ShowFloatingWidget;
             _widgetSheenCheck.Checked = settings.EnableWidgetSheen;
+            _cloudBaseUrlInput.InnerTextBox.Text = string.IsNullOrWhiteSpace(settings.CloudApiBaseUrl)
+                ? CloudSyncService.DefaultBaseUrl
+                : settings.CloudApiBaseUrl;
+            if (!string.IsNullOrWhiteSpace(settings.CloudUserEmail))
+                _cloudEmailInput.InnerTextBox.Text = settings.CloudUserEmail;
+            if (!string.IsNullOrWhiteSpace(settings.CloudUserDisplayName))
+                _cloudDisplayNameInput.InnerTextBox.Text = settings.CloudUserDisplayName;
+            RefreshCloudSessionUi();
             RefreshAboutSystemInfo();
         }
         finally
@@ -2352,6 +2588,9 @@ public sealed class SettingsDialog : Form
         settings.EnableCursorTrail = _cursorTrailCheck.Checked;
         settings.ThemeMode = UiTheme.CurrentThemeMode;
         settings.IsDarkMode = UiTheme.IsDarkMode;
+        settings.CloudApiBaseUrl = string.IsNullOrWhiteSpace(_cloudBaseUrlInput.InnerTextBox.Text)
+            ? null
+            : CloudSyncService.NormalizeBaseUrl(_cloudBaseUrlInput.InnerTextBox.Text);
         _settingsStore.Save(settings);
 
         try
@@ -2442,9 +2681,306 @@ public sealed class SettingsDialog : Form
 
     private void SetFeedback(string message, bool isError)
     {
-        _feedbackLabel.Text = message;
-        _feedbackLabel.ForeColor = isError ? UiTheme.Error : UiTheme.Secondary;
-        UpdateWordWrapWidths();
+        RunOnUiThread(() =>
+        {
+            _feedbackLabel.Text = message;
+            _feedbackLabel.ForeColor = isError ? UiTheme.Error : UiTheme.Secondary;
+            UpdateWordWrapWidths();
+        });
+    }
+
+    private void RunOnUiThread(Action action)
+    {
+        if (IsDisposed || Disposing)
+            return;
+
+        if (InvokeRequired)
+        {
+            try
+            {
+                BeginInvoke(new Action(() =>
+                {
+                    if (!IsDisposed && !Disposing)
+                        action();
+                }));
+            }
+            catch (ObjectDisposedException)
+            {
+                // Form disposed while async callback was queued.
+            }
+            return;
+        }
+
+        action();
+    }
+
+    private void RefreshCloudSessionUi()
+    {
+        RunOnUiThread(() =>
+        {
+            var signedIn = _cloudSyncService.HasActiveSession(out var email, out var roles);
+            var settings = _settingsStore.Load();
+
+            if (signedIn && !string.IsNullOrWhiteSpace(email))
+            {
+                var roleText = string.Join(", ", roles);
+                var display = string.IsNullOrWhiteSpace(settings.CloudUserDisplayName)
+                    ? email
+                    : $"{settings.CloudUserDisplayName} ({email})";
+
+                _cloudStatusBadge.Text = LocalizationService.T("CloudStatusSignedIn");
+                _cloudStatusBadge.Variant = StitchBadgeVariant.Success;
+                _cloudAccountInfoLabel.Text = LocalizationService.IsEnglish
+                    ? $"Active account: {display} · Roles: {roleText}"
+                    : $"Aktif hesap: {display} · Roller: {roleText}";
+            }
+            else
+            {
+                _cloudStatusBadge.Text = LocalizationService.T("CloudStatusOffline");
+                _cloudStatusBadge.Variant = StitchBadgeVariant.Neutral;
+                _cloudAccountInfoLabel.Text = LocalizationService.IsEnglish
+                    ? "Not signed in — running in local offline mode."
+                    : "Oturum açık değil — yerel çevrimdışı modda çalışılıyor.";
+                _cloudSyncSummaryLabel.Text = string.Empty;
+            }
+
+            _cloudLogoutBtn.Enabled = signedIn;
+            _cloudPushLatestBtn.Enabled = signedIn;
+            _cloudRefreshBtn.Enabled = signedIn;
+            UpdateWordWrapWidths();
+        });
+    }
+
+    private void SetCloudButtonsBusy(bool busy)
+    {
+        RunOnUiThread(() =>
+        {
+            _cloudTestHealthBtn.Enabled = !busy;
+            _cloudLoginBtn.Enabled = !busy;
+            _cloudRegisterBtn.Enabled = !busy;
+            if (busy)
+            {
+                _cloudLogoutBtn.Enabled = false;
+                _cloudPushLatestBtn.Enabled = false;
+                _cloudRefreshBtn.Enabled = false;
+            }
+            else
+            {
+                RefreshCloudSessionUi();
+            }
+        });
+    }
+
+    private string GetCloudBaseUrlInput()
+    {
+        var raw = _cloudBaseUrlInput.InnerTextBox.Text.Trim();
+        var normalized = CloudSyncService.NormalizeBaseUrl(raw);
+        _settingsStore.SaveCloudBaseUrl(normalized);
+        return normalized;
+    }
+
+    private async Task TestCloudHealthAsync()
+    {
+        var baseUrl = GetCloudBaseUrlInput();
+        SetCloudButtonsBusy(true);
+        try
+        {
+            var result = await _cloudSyncService.TestHealthAsync(baseUrl, _cloudCts.Token);
+            if (result.Success)
+                SetFeedback($"{LocalizationService.T("CloudHealthOk")} ({baseUrl})", isError: false);
+            else
+                SetFeedback(result.ErrorMessage ?? LocalizationService.T("CloudUnreachableError"), isError: true);
+        }
+        catch (OperationCanceledException)
+        {
+            // Dialog closed during request.
+        }
+        finally
+        {
+            SetCloudButtonsBusy(false);
+        }
+    }
+
+    private async Task CloudLoginAsync()
+    {
+        var baseUrl = GetCloudBaseUrlInput();
+        var email = _cloudEmailInput.InnerTextBox.Text.Trim();
+        var password = _cloudPasswordInput.InnerTextBox.Text;
+
+        SetCloudButtonsBusy(true);
+        try
+        {
+            var result = await _cloudSyncService.LoginAsync(baseUrl, email, password, _cloudCts.Token);
+            if (result.Success && result.Data is not null)
+            {
+                RunOnUiThread(() => _cloudPasswordInput.InnerTextBox.Text = string.Empty);
+                var roles = string.Join(", ", result.Data.User.Roles);
+                SetFeedback(
+                    LocalizationService.IsEnglish
+                        ? $"Signed in as {result.Data.User.Email} ({roles})."
+                        : $"{result.Data.User.Email} ({roles}) olarak giriş yapıldı.",
+                    isError: false);
+            }
+            else
+            {
+                SetFeedback(result.ErrorMessage ?? LocalizationService.T("CloudUnreachableError"), isError: true);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Dialog closed during request.
+        }
+        finally
+        {
+            SetCloudButtonsBusy(false);
+        }
+    }
+
+    private async Task CloudRegisterAsync()
+    {
+        var baseUrl = GetCloudBaseUrlInput();
+        var email = _cloudEmailInput.InnerTextBox.Text.Trim();
+        var password = _cloudPasswordInput.InnerTextBox.Text;
+        var displayName = _cloudDisplayNameInput.InnerTextBox.Text.Trim();
+
+        SetCloudButtonsBusy(true);
+        try
+        {
+            var result = await _cloudSyncService.RegisterAsync(baseUrl, email, password, displayName, _cloudCts.Token);
+            if (result.Success && result.Data is not null)
+            {
+                RunOnUiThread(() => _cloudPasswordInput.InnerTextBox.Text = string.Empty);
+                SetFeedback(
+                    LocalizationService.IsEnglish
+                        ? $"Account registered and signed in: {result.Data.User.Email}."
+                        : $"Hesap oluşturuldu ve giriş yapıldı: {result.Data.User.Email}.",
+                    isError: false);
+            }
+            else
+            {
+                SetFeedback(result.ErrorMessage ?? LocalizationService.T("CloudUnreachableError"), isError: true);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Dialog closed during request.
+        }
+        finally
+        {
+            SetCloudButtonsBusy(false);
+        }
+    }
+
+    private async Task CloudLogoutAsync()
+    {
+        var baseUrl = GetCloudBaseUrlInput();
+        SetCloudButtonsBusy(true);
+        try
+        {
+            await _cloudSyncService.LogoutAsync(baseUrl, _cloudCts.Token);
+            SetFeedback(LocalizationService.T("CloudLogoutDone"), isError: false);
+        }
+        catch (OperationCanceledException)
+        {
+            // Dialog closed during request.
+        }
+        finally
+        {
+            SetCloudButtonsBusy(false);
+        }
+    }
+
+    private async Task CloudPushLatestAsync()
+    {
+        var baseUrl = GetCloudBaseUrlInput();
+        SetCloudButtonsBusy(true);
+        try
+        {
+            var entries = await _historyRepository.GetAllAsync();
+            var latest = entries.FirstOrDefault();
+            if (latest is null)
+            {
+                SetFeedback(LocalizationService.T("CloudNoLocalHistory"), isError: true);
+                return;
+            }
+
+            var result = await _cloudSyncService.PushHistoryEntryAsync(baseUrl, latest, _cloudCts.Token);
+            if (result.Success && result.Data is not null)
+            {
+                SetFeedback(
+                    $"{LocalizationService.T("CloudPushSuccess")} ({result.Data.Title})",
+                    isError: false);
+            }
+            else
+            {
+                SetFeedback(result.ErrorMessage ?? LocalizationService.T("CloudUnreachableError"), isError: true);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Dialog closed during request.
+        }
+        finally
+        {
+            SetCloudButtonsBusy(false);
+        }
+    }
+
+    private async Task CloudRefreshAsync()
+    {
+        var baseUrl = GetCloudBaseUrlInput();
+        SetCloudButtonsBusy(true);
+        try
+        {
+            var meResult = await _cloudSyncService.GetCurrentUserAsync(baseUrl, _cloudCts.Token);
+            if (!meResult.Success)
+            {
+                SetFeedback(meResult.ErrorMessage ?? LocalizationService.T("CloudUnreachableError"), isError: true);
+                return;
+            }
+
+            var capturesResult = await _cloudSyncService.GetCapturesAsync(baseUrl, page: 1, pageSize: 5, _cloudCts.Token);
+            var templatesResult = await _cloudSyncService.GetPromptTemplatesAsync(baseUrl, page: 1, pageSize: 20, _cloudCts.Token);
+
+            if (!capturesResult.Success)
+            {
+                SetFeedback(capturesResult.ErrorMessage ?? LocalizationService.T("CloudUnreachableError"), isError: true);
+                return;
+            }
+
+            if (!templatesResult.Success)
+            {
+                SetFeedback(templatesResult.ErrorMessage ?? LocalizationService.T("CloudUnreachableError"), isError: true);
+                return;
+            }
+
+            var captureCount = capturesResult.Data?.TotalCount ?? 0;
+            var templateCount = templatesResult.Data?.TotalCount ?? 0;
+            var latestTitles = capturesResult.Data?.Items.Take(3).Select(c => c.Title).ToArray() ?? [];
+            var preview = latestTitles.Length > 0 ? $" · {string.Join(" | ", latestTitles)}" : string.Empty;
+
+            RunOnUiThread(() =>
+            {
+                _cloudSyncSummaryLabel.Text = LocalizationService.IsEnglish
+                    ? $"Cloud: {captureCount} captures, {templateCount} templates{preview}"
+                    : $"Bulut: {captureCount} kayıt, {templateCount} şablon{preview}";
+                UpdateWordWrapWidths();
+            });
+
+            SetFeedback(
+                LocalizationService.IsEnglish
+                    ? $"Cloud data refreshed ({captureCount} captures, {templateCount} templates)."
+                    : $"Bulut verileri yenilendi ({captureCount} kayıt, {templateCount} şablon).",
+                isError: false);
+        }
+        catch (OperationCanceledException)
+        {
+            // Dialog closed during request.
+        }
+        finally
+        {
+            SetCloudButtonsBusy(false);
+        }
     }
 
     protected override void Dispose(bool disposing)
@@ -2452,6 +2988,8 @@ public sealed class SettingsDialog : Form
         if (disposing)
         {
             UiTheme.ThemeChanged -= OnUiThemeChanged;
+            _cloudCts.Cancel();
+            _cloudCts.Dispose();
             StopMicTest();
             _micTestTimer.Tick -= OnMicTestTick;
             _micTestTimer.Dispose();

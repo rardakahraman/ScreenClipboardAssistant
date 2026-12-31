@@ -115,6 +115,55 @@ public sealed class SettingsStore
         Save(settings);
     }
 
+    public string? GetCloudAccessToken()
+    {
+        var settings = Load();
+        if (string.IsNullOrWhiteSpace(settings.EncryptedCloudAccessToken))
+            return null;
+
+        return UnprotectString(settings.EncryptedCloudAccessToken);
+    }
+
+    public void SaveCloudBaseUrl(string? baseUrl)
+    {
+        var settings = Load();
+        settings.CloudApiBaseUrl = string.IsNullOrWhiteSpace(baseUrl) ? null : baseUrl.Trim();
+        Save(settings);
+    }
+
+    public void SaveCloudSession(
+        string? baseUrl,
+        string accessToken,
+        DateTimeOffset expiresAt,
+        string email,
+        string displayName,
+        IReadOnlyList<string> roles)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(accessToken);
+
+        var settings = Load();
+        if (!string.IsNullOrWhiteSpace(baseUrl))
+            settings.CloudApiBaseUrl = baseUrl.Trim();
+
+        settings.EncryptedCloudAccessToken = ProtectString(accessToken.Trim());
+        settings.CloudTokenExpiresAt = expiresAt;
+        settings.CloudUserEmail = email.Trim();
+        settings.CloudUserDisplayName = displayName.Trim();
+        settings.CloudUserRoles = roles.Where(r => !string.IsNullOrWhiteSpace(r)).ToList();
+        Save(settings);
+    }
+
+    public void ClearCloudSession()
+    {
+        var settings = Load();
+        settings.EncryptedCloudAccessToken = null;
+        settings.CloudTokenExpiresAt = null;
+        settings.CloudUserEmail = null;
+        settings.CloudUserDisplayName = null;
+        settings.CloudUserRoles = null;
+        Save(settings);
+    }
+
     public static string ProtectString(string plainText)
     {
         var plainBytes = Encoding.UTF8.GetBytes(plainText);

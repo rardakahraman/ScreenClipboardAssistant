@@ -538,7 +538,34 @@ public static class LocalizationService
         ["PrivacyCat_Iban"] = ("IBAN", "IBAN"),
         ["PrivacyCat_CreditCard"] = ("Kredi Kartı", "Credit Card"),
         ["PrivacyCat_Email"] = ("E-posta", "Email"),
-        ["PrivacyCat_Phone"] = ("Telefon", "Phone")
+        ["PrivacyCat_Phone"] = ("Telefon", "Phone"),
+
+        // v3 Optional Cloud Account & Sync
+        ["CardCloudSyncTitle"] = ("Bulut Hesabı ve Senkronizasyon (İsteğe Bağlı)", "Cloud Account & Sync (Optional)"),
+        ["CloudStatusOffline"] = ("Çevrimdışı", "Offline"),
+        ["CloudStatusSignedIn"] = ("Bağlı", "Signed In"),
+        ["CloudBaseUrlLabel"] = ("API Sunucu Adresi (Base URL)", "API Server Address (Base URL)"),
+        ["CloudTestHealthBtn"] = ("Bağlantıyı Test Et", "Test Connection"),
+        ["CloudEmailLabel"] = ("E-posta", "Email"),
+        ["CloudPasswordLabel"] = ("Şifre", "Password"),
+        ["CloudDisplayNameLabel"] = ("Görünen Ad (Kayıt için)", "Display Name (for Register)"),
+        ["CloudLoginBtn"] = ("Giriş Yap", "Sign In"),
+        ["CloudRegisterBtn"] = ("Kayıt Ol", "Register"),
+        ["CloudLogoutBtn"] = ("Çıkış Yap", "Sign Out"),
+        ["CloudPushLatestBtn"] = ("☁️ Son Kaydı Buluta Gönder", "☁️ Send Latest Capture to Cloud"),
+        ["CloudRefreshBtn"] = ("↻ Bulut Kayıtlarını / Şablonlarını Yenile", "↻ Refresh Cloud Captures / Templates"),
+        ["CloudOfflineHint"] = ("İsteğe bağlıdır: Giriş yapılmadığında uygulama %100 çevrimdışı çalışır. JWT token DPAPI ile şifreli saklanır.", "Optional: When signed out, the app works 100% offline. JWT tokens are stored encrypted with Windows DPAPI."),
+        ["CloudEmailPasswordRequired"] = ("Lütfen e-posta ve şifre girin.", "Please enter email and password."),
+        ["CloudSignInRequired"] = ("Bu işlem için önce bulut hesabınızla giriş yapın.", "Please sign in to your cloud account first."),
+        ["CloudSessionExpired"] = ("Bulut oturumunuzun süresi doldu (401). Lütfen yeniden giriş yapın.", "Your cloud session has expired (401). Please sign in again."),
+        ["CloudTimeoutError"] = ("Bulut API zaman aşımına uğradı. Yerel modda çalışmaya devam edebilirsiniz.", "Cloud API timed out. You can continue working offline."),
+        ["CloudUnreachableError"] = ("Bulut API sunucusuna ulaşılamadı. Adresi kontrol edin veya çevrimdışı devam edin.", "Could not reach the Cloud API server. Check the URL or continue offline."),
+        ["CloudInvalidResponseError"] = ("Bulut API sunucusundan beklenmeyen yanıt alındı.", "Received an unexpected response from the Cloud API server."),
+        ["CloudInvalidUrlError"] = ("Geçerli bir http:// veya https:// API adresi girin.", "Please enter a valid http:// or https:// API URL."),
+        ["CloudHealthOk"] = ("API sağlıklı ve erişilebilir (/health: 200 OK).", "API is healthy and reachable (/health: 200 OK)."),
+        ["CloudNoLocalHistory"] = ("Buluta gönderilecek yerel geçmiş kaydı bulunamadı.", "No local history entry found to send to the cloud."),
+        ["CloudPushSuccess"] = ("Son kayıt buluta gönderildi.", "Latest capture sent to cloud."),
+        ["CloudLogoutDone"] = ("Bulut oturumu kapatıldı. Yerel çalışma devam ediyor.", "Signed out of cloud account. Local mode continues.")
     };
 
     public static void InitializeFromSettings(SettingsStore store)
