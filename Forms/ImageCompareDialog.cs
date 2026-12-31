@@ -430,7 +430,7 @@ public sealed class ImageCompareDialog : Form
                 var pillW = Math.Min(pane.Width - 20, sz.Width + 16);
                 var pillRect = new RectangleF(pane.Left + 10, pane.Top + 10, pillW, 24);
                 using var pillPath = UiTheme.CreateRoundedRectPath(pillRect, 8f);
-                using (var bg = new SolidBrush(Color.FromArgb(205, 15, 23, 42)))
+                using (var bg = new SolidBrush(Color.FromArgb(215, 7, 8, 11)))
                     g.FillPath(bg, pillPath);
                 TextRenderer.DrawText(
                     g,

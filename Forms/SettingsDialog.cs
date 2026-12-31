@@ -3106,8 +3106,8 @@ public sealed class SettingsDialog : Form
             {
                 var fillRect = new RectangleF(track.Left, track.Top, fillW, barH);
                 var crossed = _level >= _thresholdMarker;
-                var c1 = crossed ? ColorTranslator.FromHtml("#1E5EFF") : ColorTranslator.FromHtml("#64748B");
-                var c2 = crossed ? ColorTranslator.FromHtml("#38BDF8") : ColorTranslator.FromHtml("#94A3B8");
+                var c1 = crossed ? ColorTranslator.FromHtml("#1E5EFF") : ColorTranslator.FromHtml("#6B7280");
+                var c2 = crossed ? ColorTranslator.FromHtml("#38BDF8") : ColorTranslator.FromHtml("#9CA3AF");
                 using var fillPath = UiTheme.CreateRoundedRectPath(fillRect, barH / 2f);
                 using var fillBrush = new LinearGradientBrush(fillRect, c1, c2, LinearGradientMode.Horizontal);
                 g.FillPath(fillBrush, fillPath);

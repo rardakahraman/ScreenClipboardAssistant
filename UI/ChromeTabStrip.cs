@@ -153,7 +153,7 @@ public sealed class ChromeTabStrip : Control
 
     public void ApplyTheme()
     {
-        BackColor = UiTheme.IsDarkMode ? UiTheme.SurfaceLow : UiTheme.SurfaceHigh;
+        BackColor = UiTheme.TabStripSurface;
         Invalidate();
     }
 
@@ -329,10 +329,10 @@ public sealed class ChromeTabStrip : Control
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
 
-        var stripBg = UiTheme.IsDarkMode ? UiTheme.SurfaceLow : UiTheme.SurfaceHigh;
-        var activeBg = UiTheme.Surface;
-        var inactiveBg = UiTheme.IsDarkMode ? UiTheme.SurfaceContainer : Color.FromArgb(228, 234, 243);
-        var hoverBg = UiTheme.IsDarkMode ? UiTheme.SurfaceHigh : Color.FromArgb(238, 242, 249);
+        var stripBg = UiTheme.TabStripSurface;
+        var activeBg = UiTheme.Background;
+        var inactiveBg = UiTheme.IsDarkMode ? UiTheme.CardSurface : ColorTranslator.FromHtml("#E4E7F0");
+        var hoverBg = UiTheme.IsDarkMode ? UiTheme.SurfaceContainer : ColorTranslator.FromHtml("#ECEEF4");
         var borderCol = UiTheme.Border;
 
         g.Clear(stripBg);
@@ -357,8 +357,17 @@ public sealed class ChromeTabStrip : Control
                 using (var brush = new SolidBrush(fill))
                     g.FillPath(brush, path);
 
-                using (var pen = new Pen(isActive ? UiTheme.Primary : borderCol, isActive ? 1.2f : 1f))
+                using (var pen = new Pen(isActive ? UiTheme.BorderHover : borderCol, isActive ? 1.2f : 1f))
                     g.DrawPath(pen, path);
+            }
+
+            // Subtle primary top accent line on active tab so it merges cleanly with #07080B surface
+            if (isActive)
+            {
+                using var topAccentPen = new Pen(UiTheme.Primary, 2f);
+                var inset = Math.Max(4, radius / 2);
+                if (rect.Width > inset * 2)
+                    g.DrawLine(topAccentPen, rect.Left + inset, rect.Top + 1, rect.Right - inset, rect.Top + 1);
             }
 
             // Cover bottom border under active tab so it merges smoothly with window surface

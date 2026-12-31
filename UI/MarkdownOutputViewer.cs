@@ -117,17 +117,15 @@ public sealed partial class MarkdownOutputViewer : Panel
                 return;
 
             var headingColor = UiTheme.IsDarkMode
-                ? ColorTranslator.FromHtml("#3B82F6")
-                : ColorTranslator.FromHtml("#1E3A8A");
+                ? ColorTranslator.FromHtml("#60A5FA")
+                : ColorTranslator.FromHtml("#1D4ED8");
             var codeBg = UiTheme.IsDarkMode
-                ? ColorTranslator.FromHtml("#1E293B")
-                : ColorTranslator.FromHtml("#E2E8F0");
+                ? ColorTranslator.FromHtml("#12161F")
+                : ColorTranslator.FromHtml("#EAECEF");
             var inlineCodeBg = UiTheme.IsDarkMode
-                ? ColorTranslator.FromHtml("#1E293B")
-                : ColorTranslator.FromHtml("#E2E8F0");
-            var codeFg = UiTheme.IsDarkMode
-                ? ColorTranslator.FromHtml("#E2E8F0")
-                : ColorTranslator.FromHtml("#0F172A");
+                ? ColorTranslator.FromHtml("#12161F")
+                : ColorTranslator.FromHtml("#EAECEF");
+            var codeFg = UiTheme.TextPrimary;
 
             var lines = markdown.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
             var inCodeBlock = false;

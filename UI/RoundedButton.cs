@@ -200,7 +200,11 @@ public sealed class RoundedButton : Control, IButtonControl
     private (Color Bg, Color Fg, Color Border) ResolveColors()
     {
         if (!Enabled)
-            return (UiTheme.SurfaceHighest, UiTheme.TextMuted, UiTheme.Border);
+            return (UiTheme.DisabledButtonBg, UiTheme.DisabledButtonFg, UiTheme.DisabledButtonBorder);
+
+        var secondaryBorder = _hovered || _pressed
+            ? UiTheme.SecondaryButtonHoverBorder
+            : UiTheme.SecondaryButtonBorder;
 
         return _variant switch
         {
@@ -214,7 +218,7 @@ public sealed class RoundedButton : Control, IButtonControl
             StitchButtonVariant.Secondary =>
                 (_pressed || _hovered ? UiTheme.SecondaryButtonHoverBg : UiTheme.SecondaryButtonBg,
                  UiTheme.TextPrimary,
-                 UiTheme.Border),
+                 secondaryBorder),
 
             StitchButtonVariant.Destructive =>
                 (_pressed || _hovered ? UiTheme.Error : UiTheme.ErrorContainer,
@@ -224,7 +228,7 @@ public sealed class RoundedButton : Control, IButtonControl
             StitchButtonVariant.IconButton =>
                 (_pressed || _hovered ? UiTheme.SecondaryButtonHoverBg : UiTheme.SecondaryButtonBg,
                  UiTheme.TextPrimary,
-                 UiTheme.Border),
+                 secondaryBorder),
 
             StitchButtonVariant.SegmentedTab => _isSelectedTab
                 ? (UiTheme.Primary, UiTheme.OnPrimary, Color.Transparent)

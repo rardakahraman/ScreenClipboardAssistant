@@ -851,7 +851,7 @@ public sealed class OverlaySnipForm : Form
     {
         Width = 1,
         Height = 20,
-        BackColor = ColorTranslator.FromHtml("#475569"),
+        BackColor = ColorTranslator.FromHtml("#2E3748"),
         Margin = new Padding(5, 3, 9, 3)
     };
 
@@ -1913,7 +1913,7 @@ public sealed class OverlaySnipForm : Form
             bannerH);
 
         using var path = UiTheme.CreateRoundedRectPath(bannerRect, 10f);
-        using var bgBrush = new SolidBrush(Color.FromArgb(230, 15, 23, 42));
+        using var bgBrush = new SolidBrush(Color.FromArgb(235, 13, 15, 20));
         using var borderPen = new Pen(Color.FromArgb(140, 59, 130, 246), 1.2f);
         g.FillPath(bgBrush, path);
         g.DrawPath(borderPen, path);
@@ -1941,7 +1941,7 @@ public sealed class OverlaySnipForm : Form
 
         var badgeRect = new RectangleF(x, y, badgeW, badgeH);
         using var path = UiTheme.CreateRoundedRectPath(badgeRect, 6f);
-        using var bgBrush = new SolidBrush(Color.FromArgb(230, 15, 23, 42));
+        using var bgBrush = new SolidBrush(Color.FromArgb(235, 13, 15, 20));
         using var borderPen = new Pen(ColorTranslator.FromHtml("#3B82F6"), 1f);
         g.FillPath(bgBrush, path);
         g.DrawPath(borderPen, path);
@@ -1991,18 +1991,18 @@ public sealed class OverlaySnipForm : Form
         {
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
             DoubleBuffered = true;
-            BackColor = ColorTranslator.FromHtml("#0F172A");
+            BackColor = ColorTranslator.FromHtml("#0D0F14");
         }
 
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            g.Clear(ColorTranslator.FromHtml("#0F172A"));
+            g.Clear(ColorTranslator.FromHtml("#0D0F14"));
             g.SmoothingMode = SmoothingMode.AntiAlias;
             var rect = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
             using var path = UiTheme.CreateRoundedRectPath(rect, 10f);
-            using var bg = new SolidBrush(Color.FromArgb(240, 15, 23, 42));
-            using var border = new Pen(ColorTranslator.FromHtml("#334155"), 1.2f);
+            using var bg = new SolidBrush(Color.FromArgb(242, 13, 15, 20));
+            using var border = new Pen(ColorTranslator.FromHtml("#1E232D"), 1.2f);
             g.FillPath(bg, path);
             g.DrawPath(border, path);
         }
@@ -2032,7 +2032,7 @@ public sealed class OverlaySnipForm : Form
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            g.Clear(ColorTranslator.FromHtml("#0F172A"));
+            g.Clear(ColorTranslator.FromHtml("#0D0F14"));
             g.SmoothingMode = SmoothingMode.AntiAlias;
 
             var inner = new RectangleF(4f, 4f, Width - 8f, Height - 8f);
@@ -2046,7 +2046,7 @@ public sealed class OverlaySnipForm : Form
             }
             else if (_hovered)
             {
-                using var ring = new Pen(ColorTranslator.FromHtml("#94A3B8"), 1.3f);
+                using var ring = new Pen(ColorTranslator.FromHtml("#9CA3AF"), 1.3f);
                 g.DrawEllipse(ring, 2f, 2f, Width - 4f, Height - 4f);
             }
         }
@@ -2076,14 +2076,14 @@ public sealed class OverlaySnipForm : Form
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            g.Clear(ColorTranslator.FromHtml("#0F172A"));
+            g.Clear(ColorTranslator.FromHtml("#0D0F14"));
             g.SmoothingMode = SmoothingMode.AntiAlias;
 
             var rect = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
             if (_selected || _hovered)
             {
                 using var path = UiTheme.CreateRoundedRectPath(rect, 6f);
-                using var bg = new SolidBrush(_selected ? ColorTranslator.FromHtml("#2563EB") : ColorTranslator.FromHtml("#1E293B"));
+                using var bg = new SolidBrush(_selected ? ColorTranslator.FromHtml("#2563EB") : ColorTranslator.FromHtml("#12161F"));
                 g.FillPath(bg, path);
             }
 
@@ -2118,7 +2118,7 @@ public sealed class OverlaySnipForm : Form
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            g.Clear(ColorTranslator.FromHtml("#0F172A"));
+            g.Clear(ColorTranslator.FromHtml("#0D0F14"));
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
 
@@ -2126,7 +2126,7 @@ public sealed class OverlaySnipForm : Form
             using var path = UiTheme.CreateRoundedRectPath(rect, 6f);
             var bgCol = _selected
                 ? ColorTranslator.FromHtml("#2563EB")
-                : (_hovered ? ColorTranslator.FromHtml("#334155") : ColorTranslator.FromHtml("#1E293B"));
+                : (_hovered ? ColorTranslator.FromHtml("#2E3748") : ColorTranslator.FromHtml("#12161F"));
             using var bg = new SolidBrush(bgCol);
             g.FillPath(bg, path);
 
@@ -2135,7 +2135,7 @@ public sealed class OverlaySnipForm : Form
                 _label,
                 MiniLabelFont,
                 ClientRectangle,
-                _selected ? Color.White : ColorTranslator.FromHtml("#E2E8F0"),
+                _selected ? Color.White : ColorTranslator.FromHtml("#F3F4F6"),
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
         }
     }

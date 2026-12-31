@@ -230,10 +230,11 @@ public sealed class LanguageSelectorButton : Control
 
         var rect = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
         var bg = _hovered ? UiTheme.SecondaryButtonHoverBg : UiTheme.SecondaryButtonBg;
+        var border = _hovered ? UiTheme.SecondaryButtonHoverBorder : UiTheme.SecondaryButtonBorder;
         using var path = UiTheme.CreateRoundedRectPath(rect, 8f);
         using (var bgBrush = new SolidBrush(bg))
             g.FillPath(bgBrush, path);
-        using (var pen = new Pen(UiTheme.Border, 1f))
+        using (var pen = new Pen(border, 1f))
             g.DrawPath(pen, path);
 
         var lang = LocalizationService.CurrentLanguage;

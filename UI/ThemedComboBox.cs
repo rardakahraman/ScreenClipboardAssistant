@@ -327,9 +327,9 @@ public sealed class ThemedComboBox : Control
     {
         var hoverActive = _isHovered || DroppedDown;
         if (UiTheme.IsDarkMode)
-            return hoverActive ? ColorTranslator.FromHtml("#263349") : ColorTranslator.FromHtml("#1E293B");
+            return hoverActive ? UiTheme.CardHoverSurface : UiTheme.CardSurface;
 
-        return hoverActive ? ColorTranslator.FromHtml("#F8FAFC") : ColorTranslator.FromHtml("#FFFFFF");
+        return hoverActive ? UiTheme.CardHoverSurface : UiTheme.CardSurface;
     }
 
     private Color GetBorderColor()
@@ -338,9 +338,9 @@ public sealed class ThemedComboBox : Control
             return UiTheme.Primary;
 
         if (_isHovered)
-            return UiTheme.IsDarkMode ? ColorTranslator.FromHtml("#475569") : ColorTranslator.FromHtml("#94A3B8");
+            return UiTheme.BorderHover;
 
-        return UiTheme.IsDarkMode ? ColorTranslator.FromHtml("#334155") : ColorTranslator.FromHtml("#CBD5E1");
+        return UiTheme.Border;
     }
 
     private void SetHoverState(bool hovered)
@@ -700,7 +700,7 @@ public sealed class ThemedComboBox : Control
 
         public void ApplyTheme()
         {
-            var bg = UiTheme.IsDarkMode ? ColorTranslator.FromHtml("#1E293B") : ColorTranslator.FromHtml("#FFFFFF");
+            var bg = UiTheme.CardSurface;
             BackColor = bg;
             _scrollHost.BackColor = bg;
             UiTheme.ApplyScrollbarTheme(_scrollHost);
@@ -711,7 +711,7 @@ public sealed class ThemedComboBox : Control
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
-            var borderCol = UiTheme.IsDarkMode ? ColorTranslator.FromHtml("#334155") : ColorTranslator.FromHtml("#CBD5E1");
+            var borderCol = UiTheme.BorderHover;
             using var pen = new Pen(borderCol, 1f);
             e.Graphics.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
         }
@@ -754,7 +754,7 @@ public sealed class ThemedComboBox : Control
 
             public void ApplyTheme()
             {
-                BackColor = UiTheme.IsDarkMode ? ColorTranslator.FromHtml("#1E293B") : ColorTranslator.FromHtml("#FFFFFF");
+                BackColor = UiTheme.CardSurface;
                 ForeColor = UiTheme.TextPrimary;
                 Invalidate();
             }
@@ -858,12 +858,12 @@ public sealed class ThemedComboBox : Control
             protected override void OnPaint(PaintEventArgs e)
             {
                 var g = e.Graphics;
-                var bg = UiTheme.IsDarkMode ? ColorTranslator.FromHtml("#1E293B") : ColorTranslator.FromHtml("#FFFFFF");
+                var bg = UiTheme.CardSurface;
                 g.Clear(bg);
                 g.SmoothingMode = SmoothingMode.AntiAlias;
 
-                var accent = ColorTranslator.FromHtml("#2563EB");
-                var selectedSubtle = UiTheme.IsDarkMode ? ColorTranslator.FromHtml("#263349") : ColorTranslator.FromHtml("#EFF6FF");
+                var accent = UiTheme.Primary;
+                var selectedSubtle = UiTheme.IsDarkMode ? UiTheme.PrimarySoft : ColorTranslator.FromHtml("#EFF6FF");
 
                 for (var i = 0; i < _items.Count; i++)
                 {

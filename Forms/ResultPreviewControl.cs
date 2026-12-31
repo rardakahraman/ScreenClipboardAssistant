@@ -606,7 +606,7 @@ public sealed class ResultPreviewControl : UserControl
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
 
-            using var dim = new SolidBrush(Color.FromArgb(165, 15, 23, 42));
+            using var dim = new SolidBrush(Color.FromArgb(175, 7, 8, 11));
             g.FillRectangle(dim, _thumbnailBox.ClientRectangle);
 
             var pillRect = new RectangleF(4f, (_thumbnailBox.Height - 22f) / 2f, Math.Max(20f, _thumbnailBox.Width - 8f), 22f);
@@ -2407,7 +2407,7 @@ public sealed class ResultPreviewControl : UserControl
                 // Index chip (bottom-left)
                 var chip = new Rectangle(rect.Left + 4, rect.Bottom - 19, 20, 15);
                 using (var chipPath = UiTheme.CreateRoundedRectPath(chip, 5f))
-                using (var chipBg = new SolidBrush(Color.FromArgb(205, 15, 23, 42)))
+                using (var chipBg = new SolidBrush(Color.FromArgb(215, 7, 8, 11)))
                     g.FillPath(chipBg, chipPath);
                 TextRenderer.DrawText(g, (i + 1).ToString(), UiTheme.LabelSm, chip, Color.White,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
@@ -2415,7 +2415,7 @@ public sealed class ResultPreviewControl : UserControl
                 // Remove chip (top-right)
                 var rm = RemoveRect(i);
                 var rmHot = hovered && _hoverRemove;
-                using (var rmBg = new SolidBrush(rmHot ? UiTheme.Error : Color.FromArgb(205, 15, 23, 42)))
+                using (var rmBg = new SolidBrush(rmHot ? UiTheme.Error : Color.FromArgb(215, 7, 8, 11)))
                     g.FillEllipse(rmBg, rm);
                 TextRenderer.DrawText(g, "×", UiTheme.LabelSm, rm, Color.White,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);

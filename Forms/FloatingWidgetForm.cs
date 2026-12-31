@@ -1194,7 +1194,7 @@ public sealed class FloatingWidgetForm : Form
                 var dotR = 4.2f;
                 var dotX = CenterX + MainOrbRadius * 0.68f - dotR;
                 var dotY = CenterY - MainOrbRadius * 0.68f - dotR;
-                using var borderBrush = new SolidBrush(UiTheme.IsDarkMode ? ColorTranslator.FromHtml("#0F172A") : Color.White);
+                using var borderBrush = new SolidBrush(UiTheme.IsDarkMode ? UiTheme.Background : Color.White);
                 g.FillEllipse(borderBrush, dotX - 1.5f, dotY - 1.5f, dotR * 2f + 3f, dotR * 2f + 3f);
                 using var recBrush = new SolidBrush(Color.FromArgb((int)(255 * dotPulse), ColorTranslator.FromHtml("#38BDF8")));
                 g.FillEllipse(recBrush, dotX, dotY, dotR * 2f, dotR * 2f);
@@ -1285,15 +1285,15 @@ public sealed class FloatingWidgetForm : Form
             g.FillPath(sb, sp);
 
         var fillAlpha = (int)((UiTheme.IsDarkMode ? 240 : 248) * t);
-        var fillCol = UiTheme.IsDarkMode ? ColorTranslator.FromHtml("#161F33") : Color.White;
+        var fillCol = UiTheme.IsDarkMode ? UiTheme.CardSurface : Color.White;
         var borderCol = _voiceState switch
         {
             WidgetVoiceVisualState.Warning => ColorTranslator.FromHtml("#F59E0B"),
             WidgetVoiceVisualState.Error => ColorTranslator.FromHtml("#EF4444"),
-            WidgetVoiceVisualState.Listening or WidgetVoiceVisualState.Processing => ColorTranslator.FromHtml("#334155"),
-            _ => UiTheme.IsDarkMode ? ColorTranslator.FromHtml("#334155") : ColorTranslator.FromHtml("#CBD5E1")
+            WidgetVoiceVisualState.Listening or WidgetVoiceVisualState.Processing => UiTheme.Border,
+            _ => UiTheme.Border
         };
-        var textCol = UiTheme.IsDarkMode ? ColorTranslator.FromHtml("#F8FAFC") : ColorTranslator.FromHtml("#0F172A");
+        var textCol = UiTheme.TextPrimary;
 
         // Bubble body + tail pointing toward the orb
         using (var bubblePath = UiTheme.CreateRoundedRectPath(bubbleRect, cornerRadius))
@@ -1567,15 +1567,9 @@ public sealed class FloatingWidgetForm : Form
             g.FillPath(sb, sp);
 
         var fillAlpha = (int)((UiTheme.IsDarkMode ? 244 : 250) * t);
-        var baseFill = UiTheme.IsDarkMode
-            ? (_toastBodyHovered ? ColorTranslator.FromHtml("#222F44") : ColorTranslator.FromHtml("#161F33"))
-            : (_toastBodyHovered ? ColorTranslator.FromHtml("#F8FAFC") : ColorTranslator.FromHtml("#FFFFFF"));
-        var borderCol = UiTheme.IsDarkMode
-            ? ColorTranslator.FromHtml("#334155")
-            : ColorTranslator.FromHtml("#CBD5E1");
-        var textCol = UiTheme.IsDarkMode
-            ? ColorTranslator.FromHtml("#F8FAFC")
-            : ColorTranslator.FromHtml("#0F172A");
+        var baseFill = _toastBodyHovered ? UiTheme.CardHoverSurface : UiTheme.CardSurface;
+        var borderCol = UiTheme.Border;
+        var textCol = UiTheme.TextPrimary;
 
         using var cardPath = UiTheme.CreateRoundedRectPath(cardRect, cornerRadius);
         using (var bgBrush = new SolidBrush(Color.FromArgb(fillAlpha, baseFill)))
@@ -1654,7 +1648,7 @@ public sealed class FloatingWidgetForm : Form
                 contentAlpha,
                 _toastMuteHovered);
 
-            // 5. Close (×) button with elevated legible contrast (#94A3B8 dark / #475569 light)
+            // 5. Close (×) button with elevated legible contrast
             var closeCircle = new RectangleF(closeX, btnY, btnSize, btnSize);
             if (_toastCloseHovered)
             {
@@ -1664,7 +1658,7 @@ public sealed class FloatingWidgetForm : Form
 
             var cx = closeCircle.X + btnSize * 0.5f;
             var cy = closeCircle.Y + btnSize * 0.5f;
-            var normalIconCol = UiTheme.IsDarkMode ? ColorTranslator.FromHtml("#94A3B8") : ColorTranslator.FromHtml("#475569");
+            var normalIconCol = UiTheme.TextSecondary;
             var xColor = _toastCloseHovered ? UiTheme.Error : normalIconCol;
             using (var xPen = new Pen(Color.FromArgb(contentAlpha, xColor), 1.75f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
             {
@@ -1686,7 +1680,7 @@ public sealed class FloatingWidgetForm : Form
 
     private static void DrawVectorMuteBellIcon(Graphics g, PointF center, int alpha, bool hovered)
     {
-        var normalCol = UiTheme.IsDarkMode ? ColorTranslator.FromHtml("#94A3B8") : ColorTranslator.FromHtml("#475569");
+        var normalCol = UiTheme.TextSecondary;
         var col = Color.FromArgb(
             alpha,
             hovered
@@ -1903,7 +1897,7 @@ public sealed class FloatingWidgetForm : Form
             var dotR = 4.2f;
             var dotX = center.X + radius * 0.68f - dotR;
             var dotY = center.Y - radius * 0.68f - dotR;
-            using var ringBrush = new SolidBrush(Color.FromArgb((int)(255 * alphaFactor), UiTheme.IsDarkMode ? ColorTranslator.FromHtml("#0F172A") : Color.White));
+            using var ringBrush = new SolidBrush(Color.FromArgb((int)(255 * alphaFactor), UiTheme.IsDarkMode ? UiTheme.Background : Color.White));
             g.FillEllipse(ringBrush, dotX - 1.5f, dotY - 1.5f, dotR * 2f + 3f, dotR * 2f + 3f);
             using var dotBrush = new SolidBrush(Color.FromArgb((int)(255 * alphaFactor), ColorTranslator.FromHtml("#38BDF8")));
             g.FillEllipse(dotBrush, dotX, dotY, dotR * 2f, dotR * 2f);

@@ -11,13 +11,13 @@ namespace ScreenClipboardAssistant.UI;
 /// CheckBox, Button) ExcludeClip ile boyamadan hariç tutar ve yalnızca kart/yüzey arka planlarında
 /// düşük opaklıklı (alpha <= 28) akıcı iz çizer. Boşta Timer durur (%0 CPU).
 /// </summary>
-public sealed class CursorTrailManager : IMessageFilter
+public sealed class CursorTrailManager : IMessageFilter, IDisposable
 {
     private const int WM_MOUSEMOVE = 0x0200;
     private const int RingCapacity = 12;
     private const int SubStepsPerSegment = 4;
-    private const double FadeDurationMs = 280.0;
-    private const float AmbientGlowRadius = 118f;
+    private const double FadeDurationMs = 290.0;
+    private const float AmbientGlowRadius = 124f;
 
     private struct TrailPoint
     {
@@ -40,17 +40,53 @@ public sealed class CursorTrailManager : IMessageFilter
     private int _activeCount;
     private bool _enabled = true;
     private bool _filterInstalled;
+    private bool _disposed;
     private Form? _activeForm;
     private Rectangle _lastDirtyRect = Rectangle.Empty;
     private Point _lastRecordedScreenPos = new(int.MinValue, int.MinValue);
 
     private CursorTrailManager()
     {
-        _timer = new System.Windows.Forms.Timer { Interval = 26 };
+        _timer = new System.Windows.Forms.Timer { Interval = 24 };
         _timer.Tick += OnTimerTick;
+        Application.ApplicationExit += OnApplicationExit;
     }
 
-    public static bool IsEnabled => Instance._enabled;
+    private static void OnApplicationExit(object? sender, EventArgs e)
+    {
+        Application.ApplicationExit -= OnApplicationExit;
+        Instance.Dispose();
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+        _enabled = false;
+
+        if (_filterInstalled)
+        {
+            Application.RemoveMessageFilter(this);
+            _filterInstalled = false;
+        }
+
+        _timer.Stop();
+        _timer.Tick -= OnTimerTick;
+        _timer.Dispose();
+
+        foreach (var ctrl in _hookedControls.ToArray())
+        {
+            if (!ctrl.IsDisposed)
+                ctrl.Paint -= OnTrackedControlPaint;
+        }
+        _hookedControls.Clear();
+        _activeForm = null;
+        ClearTrail();
+    }
+
+    public static bool IsEnabled => Instance._enabled && !Instance._disposed;
 
     public static void SetEnabled(bool enabled) => Instance.SetEnabledCore(enabled);
 
@@ -60,6 +96,9 @@ public sealed class CursorTrailManager : IMessageFilter
 
     private void ResetTrailCore()
     {
+        if (_disposed)
+            return;
+
         _timer.Stop();
         ClearTrail();
         InvalidateActiveFormSurfaces();
@@ -67,6 +106,9 @@ public sealed class CursorTrailManager : IMessageFilter
 
     private void SetEnabledCore(bool enabled)
     {
+        if (_disposed)
+            return;
+
         _enabled = enabled;
 
         if (enabled)
@@ -93,7 +135,7 @@ public sealed class CursorTrailManager : IMessageFilter
 
     private void AttachFormCore(Form form)
     {
-        if (form.IsDisposed || form is FloatingWidgetForm or OverlaySnipForm)
+        if (_disposed || form.IsDisposed || form is FloatingWidgetForm or OverlaySnipForm)
             return;
 
         if (_enabled && !_filterInstalled)
@@ -143,12 +185,12 @@ public sealed class CursorTrailManager : IMessageFilter
 
     private static bool IsExcludedInteractiveControl(Control control) =>
         control is ComboBox or ThemedComboBox or TextBox or RichTextBox or DataGridView or CheckBox or Button or RoundedButton or
-                   RoundedInputPanel or MarkdownOutputViewer or ChatConversationPanel or ModernProgressBar or
-                   PillBadge or LanguageSelectorButton or PictureBox or LinkLabel or ChromeTabStrip;
+                   ClosableChipButton or RoundedInputPanel or MarkdownOutputViewer or ChatConversationPanel or ModernProgressBar or
+                   PillBadge or LanguageSelectorButton or ThemeSelectorButton or PictureBox or LinkLabel or ChromeTabStrip;
 
     public bool PreFilterMessage(ref Message m)
     {
-        if (!_enabled || m.Msg != WM_MOUSEMOVE)
+        if (_disposed || !_enabled || m.Msg != WM_MOUSEMOVE)
             return false;
 
         var targetCtrl = Control.FromHandle(m.HWnd);
@@ -197,11 +239,14 @@ public sealed class CursorTrailManager : IMessageFilter
 
     private void OnTimerTick(object? sender, EventArgs e)
     {
-        if (!_enabled || _activeForm is null || _activeForm.IsDisposed ||
+        if (_disposed || !_enabled || _activeForm is null || _activeForm.IsDisposed ||
             !_activeForm.Visible || _activeForm.WindowState == FormWindowState.Minimized)
         {
-            _timer.Stop();
-            ClearTrail();
+            if (!_disposed)
+            {
+                _timer.Stop();
+                ClearTrail();
+            }
             return;
         }
 
@@ -250,7 +295,7 @@ public sealed class CursorTrailManager : IMessageFilter
 
     private void OnTrackedControlPaint(object? sender, PaintEventArgs e)
     {
-        if (!_enabled || _activeCount == 0 || sender is not Control ctrl || ctrl.IsDisposed)
+        if (_disposed || !_enabled || _activeCount == 0 || sender is not Control ctrl || ctrl.IsDisposed)
             return;
 
         if (_activeForm is null || ctrl.FindForm() != _activeForm)
@@ -354,8 +399,8 @@ public sealed class CursorTrailManager : IMessageFilter
         sampleLife[sampleCount] = life[^1];
         sampleCount++;
 
-        // Ultra-soft low opacity strictly capped at alpha <= 28
-        var maxAlpha = UiTheme.IsDarkMode ? 28f : 22f;
+        // Ultra-soft low opacity tuned for deep obsidian (#07080B) & clean light (#F4F5F8)
+        var maxAlpha = UiTheme.IsDarkMode ? 25f : 20f;
         var totalSegs = Math.Max(1, sampleCount - 1);
 
         for (var i = 1; i < sampleCount; i++)
@@ -401,7 +446,7 @@ public sealed class CursorTrailManager : IMessageFilter
 
     private static void DrawAmbientGlassGlow(Graphics g, Control ctrl, PointF center, Color accent, float life)
     {
-        var maxAlpha = UiTheme.IsDarkMode ? 14f : 10f;
+        var maxAlpha = UiTheme.IsDarkMode ? 15f : 10f;
         var alpha = (int)(life * maxAlpha);
         if (alpha <= 1) return;
 
@@ -426,9 +471,15 @@ public sealed class CursorTrailManager : IMessageFilter
             var clipRect = new RectangleF(1f, 1f, Math.Max(1f, ctrl.Width - 2f), Math.Max(1f, ctrl.Height - 2f));
             using var clipPath = UiTheme.CreateRoundedRectPath(clipRect, card.CornerRadius);
             var state = g.Save();
-            g.SetClip(clipPath, CombineMode.Intersect);
-            g.FillPath(brush, glowPath);
-            g.Restore(state);
+            try
+            {
+                g.SetClip(clipPath, CombineMode.Intersect);
+                g.FillPath(brush, glowPath);
+            }
+            finally
+            {
+                g.Restore(state);
+            }
         }
         else
         {

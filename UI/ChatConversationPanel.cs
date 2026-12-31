@@ -20,14 +20,14 @@ public sealed partial class ChatConversationPanel : Panel
     private AssistantBubbleControl? _latestAssistantBubble;
     private bool _isLayingOut;
 
-    private static Color CodeCardBg => UiTheme.IsDarkMode ? ColorTranslator.FromHtml("#0B1120") : ColorTranslator.FromHtml("#F8FAFC");
-    private static Color CodeHeaderBg => UiTheme.IsDarkMode ? ColorTranslator.FromHtml("#111827") : ColorTranslator.FromHtml("#EEF2F7");
-    private static Color CodeBorderCol => UiTheme.IsDarkMode ? ColorTranslator.FromHtml("#334155") : ColorTranslator.FromHtml("#CBD5E1");
-    private static Color CodeTextCol => UiTheme.IsDarkMode ? ColorTranslator.FromHtml("#E2E8F0") : ColorTranslator.FromHtml("#0F172A");
-    private static Color CodeLangCol => UiTheme.IsDarkMode ? ColorTranslator.FromHtml("#94A3B8") : ColorTranslator.FromHtml("#475569");
-    private static Color CodeKeywordCol => UiTheme.IsDarkMode ? ColorTranslator.FromHtml("#60A5FA") : ColorTranslator.FromHtml("#2563EB");
+    private static Color CodeCardBg => UiTheme.IsDarkMode ? UiTheme.Background : ColorTranslator.FromHtml("#F8F9FB");
+    private static Color CodeHeaderBg => UiTheme.IsDarkMode ? ColorTranslator.FromHtml("#0B0D12") : ColorTranslator.FromHtml("#F0F2F6");
+    private static Color CodeBorderCol => UiTheme.Border;
+    private static Color CodeTextCol => UiTheme.TextPrimary;
+    private static Color CodeLangCol => UiTheme.TextSecondary;
+    private static Color CodeKeywordCol => UiTheme.IsDarkMode ? ColorTranslator.FromHtml("#60A5FA") : ColorTranslator.FromHtml("#1D4ED8");
     private static Color CodeStringCol => UiTheme.IsDarkMode ? ColorTranslator.FromHtml("#34D399") : ColorTranslator.FromHtml("#047857");
-    private static Color CodeCommentCol => UiTheme.IsDarkMode ? ColorTranslator.FromHtml("#64748B") : ColorTranslator.FromHtml("#64748B");
+    private static Color CodeCommentCol => UiTheme.TextMuted;
     private static Color CodeNumberCol => UiTheme.IsDarkMode ? ColorTranslator.FromHtml("#FBBF24") : ColorTranslator.FromHtml("#B45309");
     private static Color CodeKeyCol => UiTheme.IsDarkMode ? ColorTranslator.FromHtml("#C084FC") : ColorTranslator.FromHtml("#7C3AED");
     private static readonly Color UserBubbleBg = ColorTranslator.FromHtml("#2563EB");
@@ -808,10 +808,10 @@ public sealed partial class ChatConversationPanel : Panel
             rtb.Clear();
             var headingColor = UiTheme.IsDarkMode
                 ? ColorTranslator.FromHtml("#60A5FA")
-                : ColorTranslator.FromHtml("#1E3A8A");
+                : ColorTranslator.FromHtml("#1D4ED8");
             var inlineCodeBg = UiTheme.IsDarkMode
-                ? ColorTranslator.FromHtml("#0F172A")
-                : ColorTranslator.FromHtml("#E2E8F0");
+                ? ColorTranslator.FromHtml("#161A23")
+                : ColorTranslator.FromHtml("#E5E8F0");
 
             var lines = prose.Replace("\r\n", "\n").Split('\n');
             for (var i = 0; i < lines.Length; i++)
@@ -1186,14 +1186,15 @@ public sealed partial class ChatConversationPanel : Panel
             var rect = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
             using var path = UiTheme.CreateRoundedRectPath(rect, 6f);
             var bg = _copied
-                ? ColorTranslator.FromHtml("#0F766E")
+                ? UiTheme.Secondary
                 : (_hovered
-                    ? (UiTheme.IsDarkMode ? ColorTranslator.FromHtml("#334155") : ColorTranslator.FromHtml("#CBD5E1"))
-                    : (UiTheme.IsDarkMode ? ColorTranslator.FromHtml("#1E293B") : ColorTranslator.FromHtml("#E2E8F0")));
+                    ? UiTheme.SecondaryButtonHoverBg
+                    : UiTheme.SecondaryButtonBg);
             var fg = _copied ? Color.White : CodeTextCol;
+            var borderCol = _copied ? UiTheme.Secondary : UiTheme.SecondaryButtonBorder;
             using (var fill = new SolidBrush(bg))
                 g.FillPath(fill, path);
-            using (var border = new Pen(CodeBorderCol, 1f))
+            using (var border = new Pen(borderCol, 1f))
                 g.DrawPath(border, path);
 
             TextRenderer.DrawText(

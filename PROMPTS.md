@@ -657,3 +657,80 @@ Yapılacaklar:
 
 #### Manuel Müdahaleler / Düzeltmeler
 - Yok.
+
+---
+
+### 2027-01-01 — Faz 4: WinForms Masaüstü Tema Eşitleme (Obsidian/Web Parity) ve GDI+ Cilası
+
+#### Kritik Promptlar
+```text
+Mevcut canlı ScreenClipboardAssistant WinForms masaüstü uygulamasının koyu/açık tema tasarım dilini, canlı web istemcisindeki (`web/styles.css`) keskin, derin ve minimalist tasarımla eşitle. Her ajan (tasarımcı/mimar/geliştirici/inceleyici) kendi adımını tamamladığında ne yaptığını kısa ve net bir şekilde raporlasın.
+
+Integrity mode: demo
+The team must NOT: Çekirdek işlevsellik için hazır kütüphane veya çerçeve kullanmak
+
+Referans tasarım: `web/styles.css`
+
+## Requirements
+
+### R1. Renk Paletinin Web ile Eşitlenmesi ve Açık Tema Hiyerarşisi
+`web/styles.css` içindeki koyu tema renk değişkenleri ve WinForms'taki mevcut tema/renk yöneticisi (`ThemeManager` vb.) incelenerek soluk lacivert/gri (`slate`) tonlar terk edilir ve derin obsidian / saf siyah palete geçilir:
+- Ana arka plan: `#050608` – `#07080B`
+- Kart/panel yüzeyi: `#0D0F14` – `#101319`
+- Üst çubuk / sekme şeridi: `#080A0E`
+- İnce kenarlıklar (hairline): `#1E232D` (hover/aktif: `#2E3748`)
+- Birincil vurgu (mavi): `#2563EB` / `#3B82F6`
+- İkincil metinler: `#8B95A5` – `#9CA3AF`; ana başlıklar: net beyaz (`#F3F4F6`).
+Açık temada da benzer şekilde temiz, keskin kontrastlı ve modern bir yüzey hiyerarşisi sağlanır. Tema paleti değişiklikleri paylaşılan tema yöneticisi üzerinden tüm WinForms formlarına yansıtılır; aşağıdaki özel görsel cila öğeleri ana kontrol paneline uygulanır.
+
+### R2. Arka Plan Atmosferi ve Derinlik (Flicker Olmadan)
+Ana kontrol paneli (Dashboard) arka planının `OnPaint` çizimine (`DoubleBuffered = true` kullanarak) web'deki gibi çok düşük opaklıklı, göz yormayan bir nokta ızgarası (dot-grid) ve sol üstte çok soluk mavi / sağ altta çok soluk kehribar-mavi radyal kenar ışıması eklenir; metin okunabilirliği bozulmaz ve flicker oluşmaz.
+
+### R3. Ana Panel Buton, Kart, Chip ve CursorTrailManager Cilası
+- İkincil butonlar (`Dosya Seç`, `Pano İçeriğini Analiz Et`, `Simgeyi Gizle`, `Koyu`, `Ayarlar`, `+ Şablon Ekle`, `Klasör Kısayolları`): kalın mat gri dolgu yerine koyu yüzey (`#12161F`), ince `1px` net kenarlık (`#242B38`), daha keskin/zarif `8px` köşe yuvarlatma ve üzerine gelindiğinde kenarlık + hafif yüzey aydınlanması uygulanır.
+- Analiz modu kartları: yüzeyler `#0D0F14` yapılır, `1px` keskin kenarlık ve hafif hover geçişi eklenir; seçili (`Varsayılan`) kartta `#3B82F6` ince kenarlık ve çok hafif iç/üst parlama (glow) kullanılır; kart altındaki `Çıktı: ...` metinlerinin rengi rafine ve tutarlı tutulur.
+- Özel Prompt Şablonları & Sesli Komut chip'leri: yanlarındaki sert kırmızı `×` kutuları kaldırılıp chip'in kendi içinde, normalde soluk gri, üzerine gelindiğinde yumuşak kırmızıya dönen zarif kapatma düğmelerine dönüştürülür.
+- Mevcut `CursorTrailManager`: yeni derin siyah arka planda ışıltının temiz ve akıcı görünmesi sağlanır (gerekirse opaklık çok hafif ince ayarlanır).
+
+### R4. Kritik Sınırlar ve Mevcut İşlevlerin Korunması
+- YALNIZCA WinForms arayüz/tema dosyaları (`UI/`, `Forms/`, tema/renk yöneticisi vb.) ve `PROMPTS.md` güncellenir; backend (`src/`), `web/` ve `web/config.js` dosyalarına DOKUNULMAZ.
+- `ScreenClipboardAssistant.csproj` dosyasına KESİNLİKLE yeni NuGet paketi (`PackageReference`) eklenmez; tüm görsel iyileştirmeler saf .NET / GDI+ ile yapılır.
+- Mevcut tüm işlevler (sekme yapısı, OCR/ekran yakalama, bulut senkronizasyonu, DPAPI, `CursorTrailManager`, TR/EN yerelleştirme) ve mevcut açık tema desteği korunur.
+
+### R5. PROMPTS.md Güncellemesi
+`PROMPTS.md` dosyasının sonuna güncel tarihle bu adım ve promptun birebir tam hâli eklenir.
+
+## Verification Resources
+- Referans stil dosyası: `web/styles.css`
+- Test projesi: `tests/ScreenClipboardAssistant.Tests/ScreenClipboardAssistant.Tests.csproj`
+
+## Acceptance Criteria
+
+### Derleme, Test ve Sınır Kontrolleri
+- [ ] `dotnet build ScreenClipboardAssistant.sln` komutu 0 hata ile tamamlanır.
+- [ ] `dotnet test tests/ScreenClipboardAssistant.Tests/ScreenClipboardAssistant.Tests.csproj --no-build` komutu tüm testleri başarıyla geçer.
+- [ ] `ScreenClipboardAssistant.csproj` dosyasında hiçbir `PackageReference` yer almaz.
+- [ ] `src/`, `web/` ve `web/config.js` dosyalarında hiçbir değişiklik yapılmaz (`git diff` ile doğrulanır).
+- [ ] `PROMPTS.md` sonuna güncel tarihle bu adım ve promptun birebir tam hâli eklenmiş olur.
+
+### Bağımsız İnceleyici Görsel & GDI+ Rubric Denetimi
+- [ ] Koyu tema token'ları `web/styles.css` ile eşleşir: ana arka plan `#050608`–`#07080B`, kart/panel `#0D0F14`–`#101319`, üst çubuk/sekme `#080A0E`, kenarlıklar `#1E232D` (hover/aktif `#2E3748`), birincil vurgu `#2563EB`/`#3B82F6`, ikincil metin `#8B95A5`–`#9CA3AF`, başlık `#F3F4F6`; paylaşılan tema yöneticisi üzerinden tüm WinForms formlarına yansıtılır.
+- [ ] Açık tema desteği korunur ve açık temada yüksek kontrastlı, temiz yüzey hiyerarşisi sağlanır; mevcut TR/EN yerelleştirme ve sekme/OCR/bulut/DPAPI işlevleri bozulmaz.
+- [ ] Ana kontrol panelinde `DoubleBuffered = true` ayarlıdır ve `OnPaint` içinde düşük opaklıklı dot-grid ile sol üst soluk mavi / sağ alt soluk kehribar-mavi radyal kenar ışıması yer alır.
+- [ ] Belirtilen ikincil butonlar `#12161F` dolgu, `1px` `#242B38` kenarlık, `8px` köşe yuvarlatma ve hover'da kenarlık/yüzey aydınlanması kullanır; analiz modu kartları `#0D0F14` yüzey, `1px` kenarlık, hover geçişi, seçili kartta `#3B82F6` kenarlık + hafif glow ve rafine `Çıktı: ...` metin rengi içerir.
+- [ ] Özel Prompt Şablonları ve Sesli Komut chip'lerinde ayrı sert kırmızı `×` kutusu yoktur; chip içinde normalde soluk gri, hover'da yumuşak kırmızıya dönen kapatma düğmesi bulunur.
+- [ ] `CursorTrailManager` derin siyah arka plana uygun opaklık/akıcılıkta çalışır ve GDI+ kaynakları sızıntı bırakmadan yönetilir (`IDisposable`).
+```
+
+#### Kullanılan Slash Command'lar
+- `/teamwork` — Çoklu uzman ajan orkestrasyonu ile Milestone 1 (`UI/` paylaşılan tema tokenları, GDI+ atmosfer çizicisi, özel kontroller ve `CursorTrailManager`) ve Milestone 2 (`Forms/` ana kontrol paneli, ikincil formlar ve `PROMPTS.md`) ayrık dosya sahipliğiyle uygulandı.
+
+#### Çıktı Özeti
+- **Tema Paleti (`UI/UiTheme.cs`, `UI/*.cs`, `Forms/*.cs`):** `web/styles.css` ile uyumlu derin obsidian koyu palet (`#07080B` arka plan, `#080A0E` sekme şeridi, `#0D0F14` kart yüzeyi, `#131720` hover, `#1E232D` / `#2E3748` kenarlıklar, `#3B82F6` / `#2563EB` birincil vurgu, `#F3F4F6` / `#9CA3AF` / `#8B95A5` metinler) ve yüksek kontrastlı açık tema hiyerarşisi uygulandı; tüm ikincil form ve özel kontrollerdeki eski slate hexleri temizlendi.
+- **Dashboard Atmosferi ve Flicker Önleme (`UI/UiTheme.cs`, `Forms/MainControlForm.cs`):** `MainControlForm` (`DoubleBuffered = true` + `OnPaint`) ve `DashboardScrollPanel` üzerinde `UiTheme.DrawDashboardAtmosphere` ile 24px düşük opaklıklı dot-grid ve sol üst soluk mavi / sağ alt soluk kehribar-mavi radyal kenar ışıması çizildi; kaydırma izi/titremesi olmaması için `AutoScrollPosition` değişimlerinde saydam ara kaplar ve `WS_CLIPCHILDREN` korumalı `RoundedCardPanel` kartları `invalidateChildren: false` ile yenilendi.
+- **Kontroller, Kartlar ve Chip'ler (`UI/RoundedButton.cs`, `UI/ThemeSelectorButton.cs`, `UI/FlagIconRenderer.cs`, `UI/ClosableChipButton.cs`, `Forms/MainControlForm.cs`):** Tüm ikincil butonlar `#12161F` dolgu, `1px` `#242B38` kenarlık ve `8px` köşe yuvarlatmaya güncellendi; analiz modu kartlarında `#0D0F14` yüzey, hover geçişi, seçili kartta `#3B82F6` kenarlık + üst iç parlama ve tutarlı `Çıktı:` metin rengi sağlandı; özel şablon ve aktif şablon chip'lerindeki ayrı kırmızı `×` kutuları kaldırılıp tümleşik `ClosableChipButton` (normalde soluk gri, hover'da yumuşak kırmızı `×`) kullanıldı.
+- **`CursorTrailManager` Cilası (`UI/CursorTrailManager.cs`):** `IDisposable` yaşam döngüsü, `Application.ApplicationExit` temizliği, `ThemeSelectorButton` ve `ClosableChipButton` hariç tutma ve derin siyah/açık arka planlara uygun düşük opaklık ayarları uygulandı.
+- **Doğrulama:** `dotnet build ScreenClipboardAssistant.sln` (0 uyarı / 0 hata), `dotnet test tests/ScreenClipboardAssistant.Tests/ScreenClipboardAssistant.Tests.csproj --no-build` (96/96 geçti) ve sınır kontrolleri doğrulandı.
+
+#### Manuel Müdahaleler / Düzeltmeler
+- Yok.

@@ -42,7 +42,7 @@ public sealed class MainControlForm : Form
     private readonly RoundedButton _settingsBtn = new();
 
     // Scrollable Main Body & History Card
-    private readonly Panel _mainScrollPanel = new();
+    private readonly DashboardScrollPanel _mainScrollPanel = new();
     private TableLayoutPanel? _scrollContentRoot;
     private Control? _historyCard;
 
@@ -53,8 +53,7 @@ public sealed class MainControlForm : Form
     private readonly RoundedButton _clipQuickBtn = new();
     private readonly RoundedButton _snipQuickBtn = new();
     private readonly FlowLayoutPanel _activeTemplateRow = new();
-    private readonly PillBadge _activeTemplateBadge = new();
-    private readonly RoundedButton _clearActiveTemplateBtn = new();
+    private readonly ClosableChipButton _activeTemplateChip = new();
 
     // Modes & Custom Templates
     private readonly Label _modesTitleLabel = new();
@@ -64,7 +63,7 @@ public sealed class MainControlForm : Form
     private readonly Label _templatesTitleLabel = new();
     private readonly RoundedButton _addTemplateBtn = new();
     private readonly FlowLayoutPanel _templatesFlow = new();
-    private readonly Dictionary<string, RoundedButton> _templateChipButtons = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, ClosableChipButton> _templateChipButtons = new(StringComparer.OrdinalIgnoreCase);
     private CustomPromptTemplate? _activeTemplate;
 
     // Silent In-Window Toast Bar (Zero Windows Beep)
@@ -111,6 +110,13 @@ public sealed class MainControlForm : Form
 
     public MainControlForm(AppCommand? startupCommand)
     {
+        SetStyle(
+            ControlStyles.OptimizedDoubleBuffer |
+            ControlStyles.AllPaintingInWmPaint |
+            ControlStyles.UserPaint,
+            true);
+        DoubleBuffered = true;
+
         _startupCommand = startupCommand;
         _allowShow = startupCommand is null || startupCommand.Action == "show";
 
@@ -764,22 +770,24 @@ public sealed class MainControlForm : Form
         _tabContentHost.Dock = DockStyle.Fill;
 
         // 3. Smooth Scrollable Main Body Panel (AutoScroll = true with DarkMode_Explorer scrollbars)
-        UiTheme.MarkSurface(_mainScrollPanel);
         _mainScrollPanel.Dock = DockStyle.Fill;
         _mainScrollPanel.AutoScroll = true;
         _mainScrollPanel.Padding = new Padding(24, 12, 24, 16);
+        CursorTrailManager.EnableDoubleBuffering(_mainScrollPanel);
         UiTheme.ApplyScrollbarTheme(_mainScrollPanel);
 
-        _scrollContentRoot = UiTheme.MarkSurface(new TableLayoutPanel
+        _scrollContentRoot = new TableLayoutPanel
         {
             Dock = DockStyle.Top,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            BackColor = Color.Transparent,
             ColumnCount = 1,
             RowCount = 5,
             Margin = new Padding(0),
             Padding = new Padding(0)
-        });
+        };
+        CursorTrailManager.EnableDoubleBuffering(_scrollContentRoot);
         _scrollContentRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         _scrollContentRoot.RowStyles.Add(new RowStyle(SizeType.AutoSize)); // 0: Quick Launch
         _scrollContentRoot.RowStyles.Add(new RowStyle(SizeType.AutoSize)); // 1: 2x2 Default Modes
@@ -1091,7 +1099,7 @@ public sealed class MainControlForm : Form
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             Role = CardSurfaceRole.Card,
             CornerRadius = 12,
-            Padding = new Padding(2),
+            Padding = new Padding(16, 12, 16, 12),
             Margin = new Padding(0, 0, 0, 14)
         };
 
@@ -1100,7 +1108,7 @@ public sealed class MainControlForm : Form
             Dock = DockStyle.Top,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            Padding = new Padding(16, 12, 16, 12),
+            Padding = new Padding(0),
             ColumnCount = 1,
             RowCount = 2
         });
@@ -1156,19 +1164,15 @@ public sealed class MainControlForm : Form
         _activeTemplateRow.Padding = new Padding(0);
         _activeTemplateRow.Visible = false;
 
-        _activeTemplateBadge.Variant = StitchBadgeVariant.Primary;
-        _activeTemplateBadge.ShowDot = true;
-        _activeTemplateBadge.Margin = new Padding(0, 0, 6, 0);
+        _activeTemplateChip.IsSelected = true;
+        _activeTemplateChip.ShowDot = true;
+        _activeTemplateChip.Height = 30;
+        _activeTemplateChip.CornerRadius = 8;
+        _activeTemplateChip.Font = UiTheme.LabelSm;
+        _activeTemplateChip.Margin = new Padding(0);
+        _activeTemplateChip.CloseClicked += (_, _) => SetActiveTemplate(null);
 
-        _clearActiveTemplateBtn.Text = "×";
-        _clearActiveTemplateBtn.Variant = StitchButtonVariant.Destructive;
-        _clearActiveTemplateBtn.Font = UiTheme.LabelSm;
-        _clearActiveTemplateBtn.Size = new Size(24, 24);
-        _clearActiveTemplateBtn.CornerRadius = 12;
-        _clearActiveTemplateBtn.Margin = new Padding(0);
-        _clearActiveTemplateBtn.Click += (_, _) => SetActiveTemplate(null);
-
-        _activeTemplateRow.Controls.AddRange([_activeTemplateBadge, _clearActiveTemplateBtn]);
+        _activeTemplateRow.Controls.Add(_activeTemplateChip);
 
         topRow.Controls.Add(leftText, 0, 0);
         topRow.Controls.Add(_activeTemplateRow, 1, 0);
@@ -1209,60 +1213,75 @@ public sealed class MainControlForm : Form
 
     private Control BuildModesSection()
     {
-        var section = UiTheme.MarkSurface(new TableLayoutPanel
+        var section = new TableLayoutPanel
         {
             Dock = DockStyle.Top,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            BackColor = Color.Transparent,
             ColumnCount = 1,
             RowCount = 2,
             Margin = new Padding(0, 0, 0, 12)
-        });
+        };
+        CursorTrailManager.EnableDoubleBuffering(section);
         section.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
 
-        var headRow = UiTheme.MarkSurface(new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 2, Margin = new Padding(0, 0, 0, 8) });
+        var headRow = new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            BackColor = Color.Transparent,
+            ColumnCount = 2,
+            Margin = new Padding(0, 0, 0, 8)
+        };
+        CursorTrailManager.EnableDoubleBuffering(headRow);
         headRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         headRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
 
         _modesTitleLabel.Font = UiTheme.HeadlineMd;
         _modesTitleLabel.AutoSize = true;
         _modesTitleLabel.UseMnemonic = false;
+        _modesTitleLabel.BackColor = Color.Transparent;
 
         _modesHintLabel.Font = UiTheme.LabelSm;
         _modesHintLabel.AutoSize = true;
         _modesHintLabel.Anchor = AnchorStyles.Right;
+        _modesHintLabel.BackColor = Color.Transparent;
         UiTheme.MarkSecondary(_modesHintLabel);
 
         headRow.Controls.Add(_modesTitleLabel, 0, 0);
         headRow.Controls.Add(_modesHintLabel, 1, 0);
 
-        _modesGrid = UiTheme.MarkSurface(new TableLayoutPanel
+        _modesGrid = new TableLayoutPanel
         {
             Dock = DockStyle.Top,
             Height = 266,
             MinimumSize = new Size(0, 266),
+            BackColor = Color.Transparent,
             ColumnCount = 2,
             RowCount = 2
-        });
+        };
+        CursorTrailManager.EnableDoubleBuffering(_modesGrid);
         var grid = _modesGrid;
         grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
         grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
         grid.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
         grid.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
 
-        var modes = new (AnalysisMode Mode, bool PrimaryAccent)[]
-        {
-            (AnalysisMode.ErrorAndCodeDebugger, true),
-            (AnalysisMode.TableAndChartExtractor, false),
-            (AnalysisMode.AcademicSummaryAndTranslation, true),
-            (AnalysisMode.FreeformQA, false)
-        };
+        AnalysisMode[] modes =
+        [
+            AnalysisMode.ErrorAndCodeDebugger,
+            AnalysisMode.TableAndChartExtractor,
+            AnalysisMode.AcademicSummaryAndTranslation,
+            AnalysisMode.FreeformQA
+        ];
 
         for (var i = 0; i < modes.Length; i++)
         {
-            var (mode, primaryAccent) = modes[i];
+            var mode = modes[i];
             var margin = new Padding(i % 2 == 0 ? 0 : 6, 0, i % 2 == 0 ? 6 : 0, i < 2 ? 10 : 0);
-            grid.Controls.Add(BuildInteractiveModeCard(mode, primaryAccent, margin), i % 2, i / 2);
+            grid.Controls.Add(BuildInteractiveModeCard(mode, margin), i % 2, i / 2);
         }
 
         section.Controls.Add(headRow, 0, 0);
@@ -1270,7 +1289,7 @@ public sealed class MainControlForm : Form
         return section;
     }
 
-    private Control BuildInteractiveModeCard(AnalysisMode mode, bool primaryAccent, Padding margin)
+    private Control BuildInteractiveModeCard(AnalysisMode mode, Padding margin)
     {
         var card = new RoundedCardPanel
         {
@@ -1336,7 +1355,7 @@ public sealed class MainControlForm : Form
             BackColor = Color.Transparent
         });
 
-        var footer = new Label
+        var footer = UiTheme.MarkSecondary(new Label
         {
             Font = UiTheme.LabelSm,
             AutoSize = true,
@@ -1345,9 +1364,7 @@ public sealed class MainControlForm : Form
             Anchor = AnchorStyles.Bottom | AnchorStyles.Left,
             Margin = new Padding(0, 2, 0, 0),
             BackColor = Color.Transparent
-        };
-        if (primaryAccent) UiTheme.MarkAccentPrimary(footer);
-        else UiTheme.MarkAccentSecondary(footer);
+        });
 
         cardLayout.Controls.Add(header, 0, 0);
         cardLayout.Controls.Add(body, 0, 1);
@@ -1408,7 +1425,7 @@ public sealed class MainControlForm : Form
         _addTemplateBtn.Variant = StitchButtonVariant.Secondary;
         _addTemplateBtn.Font = UiTheme.LabelSm;
         _addTemplateBtn.Height = 28;
-        _addTemplateBtn.CornerRadius = 6;
+        _addTemplateBtn.CornerRadius = 8;
         _addTemplateBtn.Anchor = AnchorStyles.Right;
         _addTemplateBtn.Click += (_, _) => OpenAddTemplateDialog();
 
@@ -1452,43 +1469,22 @@ public sealed class MainControlForm : Form
                 var isSelected = _activeTemplate is not null &&
                     _activeTemplate.Id.Equals(capturedTpl.Id, StringComparison.OrdinalIgnoreCase);
 
-                var chipHost = UiTheme.MarkCardBg(new FlowLayoutPanel
-                {
-                    AutoSize = true,
-                    AutoSizeMode = AutoSizeMode.GrowAndShrink,
-                    WrapContents = false,
-                    Margin = new Padding(0, 0, 8, 4),
-                    Padding = new Padding(0)
-                });
-
-                var selectBtn = new RoundedButton
+                var chip = new ClosableChipButton
                 {
                     Text = isSelected ? $"✓ {capturedTpl.Title}" : $"✨ {capturedTpl.Title}",
-                    Variant = isSelected ? StitchButtonVariant.Primary : StitchButtonVariant.Secondary,
+                    IsSelected = isSelected,
+                    ShowDot = false,
                     Font = UiTheme.LabelSm,
-                    Height = 28,
-                    CornerRadius = 6,
-                    Margin = new Padding(0, 0, 2, 0)
+                    Height = 30,
+                    CornerRadius = 8,
+                    Tag = capturedTpl.Title,
+                    Margin = new Padding(0, 0, 8, 4)
                 };
-                selectBtn.SizeToContent(110, 22);
-                selectBtn.Click += (_, _) => ToggleActiveTemplate(capturedTpl);
-                _templateChipButtons[capturedTpl.Id] = selectBtn;
-
-                var delBtn = new RoundedButton
-                {
-                    Text = "×",
-                    Variant = StitchButtonVariant.Destructive,
-                    Font = UiTheme.LabelSm,
-                    Height = 28,
-                    Width = 26,
-                    CornerRadius = 6,
-                    Margin = new Padding(0)
-                };
-                delBtn.Click += (_, _) => DeleteCustomTemplate(capturedTpl.Id);
-
-                chipHost.Controls.Add(selectBtn);
-                chipHost.Controls.Add(delBtn);
-                _templatesFlow.Controls.Add(chipHost);
+                chip.SizeToContent();
+                chip.ChipClicked += (_, _) => ToggleActiveTemplate(capturedTpl);
+                chip.CloseClicked += (_, _) => DeleteCustomTemplate(capturedTpl.Id);
+                _templateChipButtons[capturedTpl.Id] = chip;
+                _templatesFlow.Controls.Add(chip);
             }
 
             SyncActiveTemplateBadge();
@@ -1510,14 +1506,14 @@ public sealed class MainControlForm : Form
     {
         _activeTemplate = template;
 
-        foreach (var (id, btn) in _templateChipButtons)
+        foreach (var (id, chip) in _templateChipButtons)
         {
             var isSelected = _activeTemplate is not null &&
                 id.Equals(_activeTemplate.Id, StringComparison.OrdinalIgnoreCase);
-            var rawTitle = btn.Text.TrimStart('✨', '✓', ' ');
-            btn.Text = isSelected ? $"✓ {rawTitle}" : $"✨ {rawTitle}";
-            btn.Variant = isSelected ? StitchButtonVariant.Primary : StitchButtonVariant.Secondary;
-            btn.Invalidate();
+            var rawTitle = chip.Tag as string ?? chip.Text.TrimStart('✨', '✓', ' ');
+            chip.Text = isSelected ? $"✓ {rawTitle}" : $"✨ {rawTitle}";
+            chip.IsSelected = isSelected;
+            chip.Invalidate();
         }
 
         SyncActiveTemplateBadge();
@@ -1532,9 +1528,10 @@ public sealed class MainControlForm : Form
             return;
         }
 
-        _activeTemplateBadge.Text = $"{LocalizationService.T("ActiveTemplatePrefix")} {_activeTemplate.Title}";
+        _activeTemplateChip.Text = $"{LocalizationService.T("ActiveTemplatePrefix")} {_activeTemplate.Title}";
+        _activeTemplateChip.SizeToContent(96, 360);
         _activeTemplateRow.Visible = true;
-        _activeTemplateBadge.Invalidate();
+        _activeTemplateChip.Invalidate();
     }
 
     private void DeleteCustomTemplate(string templateId)
@@ -1747,7 +1744,7 @@ public sealed class MainControlForm : Form
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             Role = CardSurfaceRole.Card,
             CornerRadius = 12,
-            Padding = new Padding(2),
+            Padding = new Padding(16, 12, 16, 12),
             Margin = new Padding(0, 0, 0, 14)
         };
 
@@ -1756,7 +1753,7 @@ public sealed class MainControlForm : Form
             Dock = DockStyle.Top,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            Padding = new Padding(16, 12, 16, 12),
+            Padding = new Padding(0),
             ColumnCount = 1,
             RowCount = 3
         });
@@ -3176,7 +3173,7 @@ public sealed class MainControlForm : Form
         {
             var g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.Clear(Parent?.BackColor ?? UiTheme.CardSurface);
+            g.Clear(UiTheme.ResolveOpaqueParentBackColor(this));
 
             const float barH = 6f;
             var y = Math.Max(0f, (Height - barH) * 0.5f);
@@ -3199,5 +3196,117 @@ public sealed class MainControlForm : Form
                 LinearGradientMode.Horizontal);
             g.FillPath(fillBrush, fillPath);
         }
+    }
+
+    private sealed class DashboardScrollPanel : Panel
+    {
+        private const int WM_HSCROLL = 0x0114;
+        private const int WM_VSCROLL = 0x0115;
+        private const int WM_MOUSEWHEEL = 0x020A;
+        private Point _lastScrollPos;
+
+        public DashboardScrollPanel()
+        {
+            SetStyle(
+                ControlStyles.OptimizedDoubleBuffer |
+                ControlStyles.AllPaintingInWmPaint |
+                ControlStyles.UserPaint |
+                ControlStyles.ResizeRedraw,
+                true);
+            DoubleBuffered = true;
+        }
+
+        protected override void OnPaintBackground(PaintEventArgs e)
+        {
+            UiTheme.DrawDashboardAtmosphere(e.Graphics, ClientRectangle, Point.Empty);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            base.OnPaint(e);
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            base.WndProc(ref m);
+            if (m.Msg is WM_VSCROLL or WM_HSCROLL or WM_MOUSEWHEEL)
+            {
+                InvalidateAtmosphereOnScrollChange();
+            }
+        }
+
+        protected override void OnScroll(ScrollEventArgs se)
+        {
+            base.OnScroll(se);
+            InvalidateAtmosphereOnScrollChange();
+        }
+
+        protected override void OnMouseWheel(MouseEventArgs e)
+        {
+            base.OnMouseWheel(e);
+            InvalidateAtmosphereOnScrollChange();
+        }
+
+        protected override void OnLayout(LayoutEventArgs levent)
+        {
+            base.OnLayout(levent);
+            InvalidateAtmosphereOnScrollChange();
+        }
+
+        protected override void OnSizeChanged(EventArgs e)
+        {
+            base.OnSizeChanged(e);
+            InvalidateAtmosphereOnScrollChange();
+        }
+
+        private void InvalidateAtmosphereOnScrollChange()
+        {
+            var current = AutoScrollPosition;
+            if (current == _lastScrollPos)
+                return;
+
+            _lastScrollPos = current;
+            if (!IsHandleCreated || IsDisposed)
+                return;
+
+            Invalidate(invalidateChildren: false);
+            foreach (Control child in Controls)
+            {
+                InvalidateTransparentAtmosphereTree(child);
+            }
+        }
+
+        private static void InvalidateTransparentAtmosphereTree(Control control)
+        {
+            if (control.IsDisposed || !control.Visible)
+                return;
+
+            if (control is RoundedCardPanel card)
+            {
+                card.Invalidate(invalidateChildren: false);
+                return;
+            }
+
+            if (control.BackColor == Color.Transparent && control is Label)
+            {
+                control.Invalidate(invalidateChildren: false);
+                return;
+            }
+
+            if (control.BackColor == Color.Transparent && control is Panel or TableLayoutPanel or FlowLayoutPanel)
+            {
+                control.Invalidate(invalidateChildren: false);
+                foreach (Control child in control.Controls)
+                {
+                    InvalidateTransparentAtmosphereTree(child);
+                }
+            }
+        }
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        UiTheme.DrawDashboardAtmosphere(e.Graphics, ClientRectangle, Point.Empty);
+        base.OnPaint(e);
     }
 }

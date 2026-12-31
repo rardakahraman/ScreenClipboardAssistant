@@ -59,43 +59,51 @@ public static class UiTheme
 
     public static event Action? ThemeChanged;
 
-    // Dynamic Light / Dark Color Palette (High-Contrast Light + Dark Tokens)
-    public static Color Background => IsDarkMode ? ColorTranslator.FromHtml("#0F172A") : ColorTranslator.FromHtml("#F1F5F9");
+    // Dynamic Light / Dark Color Palette (Deep Obsidian Dark + High-Contrast Clean Light)
+    public static Color Background => IsDarkMode ? ColorTranslator.FromHtml("#07080B") : ColorTranslator.FromHtml("#F4F5F8");
     public static Color Surface => Background;
-    public static Color CardSurface => IsDarkMode ? ColorTranslator.FromHtml("#1E293B") : ColorTranslator.FromHtml("#FFFFFF");
-    public static Color SurfaceAlt => IsDarkMode ? ColorTranslator.FromHtml("#0B1120") : ColorTranslator.FromHtml("#F8FAFC");
+    public static Color TabStripSurface => IsDarkMode ? ColorTranslator.FromHtml("#080A0E") : ColorTranslator.FromHtml("#EBEEF4");
+    public static Color CardSurface => IsDarkMode ? ColorTranslator.FromHtml("#0D0F14") : ColorTranslator.FromHtml("#FFFFFF");
+    public static Color CardHoverSurface => IsDarkMode ? ColorTranslator.FromHtml("#131720") : ColorTranslator.FromHtml("#F8F9FC");
+    public static Color SurfaceAlt => IsDarkMode ? ColorTranslator.FromHtml("#090B10") : ColorTranslator.FromHtml("#F0F2F6");
     public static Color SurfaceLow => SurfaceAlt;
-    public static Color SurfaceContainer => IsDarkMode ? ColorTranslator.FromHtml("#172033") : ColorTranslator.FromHtml("#E2E8F0");
-    public static Color SurfaceHigh => IsDarkMode ? ColorTranslator.FromHtml("#273549") : ColorTranslator.FromHtml("#E2E8F0");
-    public static Color SurfaceHighest => IsDarkMode ? ColorTranslator.FromHtml("#334155") : ColorTranslator.FromHtml("#CBD5E1");
-    public static Color InputSurface => IsDarkMode ? ColorTranslator.FromHtml("#0B1120") : ColorTranslator.FromHtml("#F8FAFC");
+    public static Color SurfaceContainer => IsDarkMode ? ColorTranslator.FromHtml("#101319") : ColorTranslator.FromHtml("#E8ECF4");
+    public static Color SurfaceHigh => IsDarkMode ? ColorTranslator.FromHtml("#161A23") : ColorTranslator.FromHtml("#E2E6F0");
+    public static Color SurfaceHighest => IsDarkMode ? ColorTranslator.FromHtml("#1E232D") : ColorTranslator.FromHtml("#CBD2E0");
+    public static Color DisabledButtonBg => IsDarkMode ? ColorTranslator.FromHtml("#0B0D12") : ColorTranslator.FromHtml("#E5E7EB");
+    public static Color DisabledButtonBorder => IsDarkMode ? ColorTranslator.FromHtml("#161B24") : ColorTranslator.FromHtml("#DCDFE8");
+    public static Color DisabledButtonFg => IsDarkMode ? ColorTranslator.FromHtml("#525B6C") : ColorTranslator.FromHtml("#9CA3AF");
+    public static Color InputSurface => IsDarkMode ? ColorTranslator.FromHtml("#080A0E") : ColorTranslator.FromHtml("#FFFFFF");
 
-    public static Color TextPrimary => IsDarkMode ? ColorTranslator.FromHtml("#F8FAFC") : ColorTranslator.FromHtml("#0F172A");
-    public static Color TextSecondary => IsDarkMode ? ColorTranslator.FromHtml("#94A3B8") : ColorTranslator.FromHtml("#475569");
-    public static Color TextMuted => IsDarkMode ? ColorTranslator.FromHtml("#64748B") : ColorTranslator.FromHtml("#64748B");
-    public static Color Border => IsDarkMode ? ColorTranslator.FromHtml("#334155") : ColorTranslator.FromHtml("#CBD5E1");
+    public static Color TextPrimary => IsDarkMode ? ColorTranslator.FromHtml("#F3F4F6") : ColorTranslator.FromHtml("#101218");
+    public static Color TextSecondary => IsDarkMode ? ColorTranslator.FromHtml("#9CA3AF") : ColorTranslator.FromHtml("#565D6D");
+    public static Color TextMuted => IsDarkMode ? ColorTranslator.FromHtml("#8B95A5") : ColorTranslator.FromHtml("#6B7280");
+    public static Color Border => IsDarkMode ? ColorTranslator.FromHtml("#1E232D") : ColorTranslator.FromHtml("#DCDFE8");
+    public static Color BorderHover => IsDarkMode ? ColorTranslator.FromHtml("#2E3748") : ColorTranslator.FromHtml("#BEC4D4");
 
-    public static Color Accent => IsDarkMode ? ColorTranslator.FromHtml("#3B82F6") : ColorTranslator.FromHtml("#2563EB");
+    public static Color Accent => IsDarkMode ? ColorTranslator.FromHtml("#3B82F6") : ColorTranslator.FromHtml("#1D4ED8");
     public static Color Primary => Accent;
-    public static Color PrimaryHover => IsDarkMode ? ColorTranslator.FromHtml("#2563EB") : ColorTranslator.FromHtml("#1D4ED8");
+    public static Color PrimaryHover => IsDarkMode ? ColorTranslator.FromHtml("#2563EB") : ColorTranslator.FromHtml("#1E40AF");
     public static Color OnPrimary => Color.White;
-    public static Color PrimarySoft => IsDarkMode ? ColorTranslator.FromHtml("#1E3A5F") : ColorTranslator.FromHtml("#DBEAFE");
-    public static Color SecondaryButtonBg => IsDarkMode ? ColorTranslator.FromHtml("#273549") : ColorTranslator.FromHtml("#E2E8F0");
-    public static Color SecondaryButtonHoverBg => IsDarkMode ? ColorTranslator.FromHtml("#334155") : ColorTranslator.FromHtml("#CBD5E1");
+    public static Color PrimarySoft => IsDarkMode ? ColorTranslator.FromHtml("#132240") : ColorTranslator.FromHtml("#DBEAFE");
+    public static Color SecondaryButtonBg => IsDarkMode ? ColorTranslator.FromHtml("#12161F") : ColorTranslator.FromHtml("#F0F2F6");
+    public static Color SecondaryButtonHoverBg => IsDarkMode ? ColorTranslator.FromHtml("#191F2C") : ColorTranslator.FromHtml("#E4E8F0");
+    public static Color SecondaryButtonBorder => IsDarkMode ? ColorTranslator.FromHtml("#242B38") : ColorTranslator.FromHtml("#DCDFE8");
+    public static Color SecondaryButtonHoverBorder => IsDarkMode ? ColorTranslator.FromHtml("#343D4F") : ColorTranslator.FromHtml("#BEC4D4");
 
-    public static Color Secondary => IsDarkMode ? ColorTranslator.FromHtml("#2DD4BF") : ColorTranslator.FromHtml("#0F766E");
-    public static Color SecondaryContainer => IsDarkMode ? ColorTranslator.FromHtml("#134E4A") : ColorTranslator.FromHtml("#CCFBF1");
-    public static Color OnSecondaryContainer => IsDarkMode ? ColorTranslator.FromHtml("#99F6E4") : ColorTranslator.FromHtml("#115E59");
+    public static Color Secondary => IsDarkMode ? ColorTranslator.FromHtml("#34D399") : ColorTranslator.FromHtml("#15803D");
+    public static Color SecondaryContainer => IsDarkMode ? ColorTranslator.FromHtml("#0E2920") : ColorTranslator.FromHtml("#DCFCE7");
+    public static Color OnSecondaryContainer => IsDarkMode ? ColorTranslator.FromHtml("#6EE7B7") : ColorTranslator.FromHtml("#166534");
 
-    public static Color WarningContainer => IsDarkMode ? ColorTranslator.FromHtml("#451A03") : ColorTranslator.FromHtml("#FEF3C7");
+    public static Color WarningContainer => IsDarkMode ? ColorTranslator.FromHtml("#2B1D0A") : ColorTranslator.FromHtml("#FEF3C7");
     public static Color OnWarningContainer => IsDarkMode ? ColorTranslator.FromHtml("#FCD34D") : ColorTranslator.FromHtml("#92400E");
 
-    public static Color Error => IsDarkMode ? ColorTranslator.FromHtml("#EF4444") : ColorTranslator.FromHtml("#DC2626");
-    public static Color ErrorContainer => IsDarkMode ? ColorTranslator.FromHtml("#450A0A") : ColorTranslator.FromHtml("#FEE2E2");
+    public static Color Error => IsDarkMode ? ColorTranslator.FromHtml("#F87171") : ColorTranslator.FromHtml("#DC2626");
+    public static Color ErrorContainer => IsDarkMode ? ColorTranslator.FromHtml("#2A1215") : ColorTranslator.FromHtml("#FEE2E2");
     public static Color OnErrorContainer => IsDarkMode ? ColorTranslator.FromHtml("#FCA5A5") : ColorTranslator.FromHtml("#991B1B");
 
-    public static Color CyanAccent => ColorTranslator.FromHtml("#06B6D4");
-    public static Color GridAltRow => IsDarkMode ? ColorTranslator.FromHtml("#182234") : ColorTranslator.FromHtml("#F8FAFC");
+    public static Color CyanAccent => IsDarkMode ? ColorTranslator.FromHtml("#06B6D4") : ColorTranslator.FromHtml("#0891B2");
+    public static Color GridAltRow => IsDarkMode ? ColorTranslator.FromHtml("#0B0D12") : ColorTranslator.FromHtml("#F8F9FB");
 
     private static readonly string HeadingFamily = ResolveFontFamily("Plus Jakarta Sans", "Segoe UI Semibold", "Segoe UI");
     private static readonly string BodyFamily = ResolveFontFamily("Instrument Sans", "Segoe UI", "Arial");
@@ -484,6 +492,15 @@ public static class UiTheme
                 badge.Invalidate();
                 break;
 
+            case ClosableChipButton chip:
+                chip.ForeColor = TextPrimary;
+                chip.Invalidate();
+                break;
+
+            case ChromeTabStrip tabStrip:
+                tabStrip.ApplyTheme();
+                return;
+
             case LanguageSelectorButton langBtn:
                 langBtn.ForeColor = TextPrimary;
                 langBtn.Invalidate();
@@ -741,6 +758,90 @@ public static class UiTheme
         return path;
     }
 
+    public static void DrawDashboardAtmosphere(Graphics g, Rectangle viewportRect, Point originOffset)
+    {
+        if (viewportRect.Width <= 0 || viewportRect.Height <= 0)
+            return;
+
+        using (var bgBrush = new SolidBrush(Background))
+            g.FillRectangle(bgBrush, viewportRect);
+
+        var prevSmoothing = g.SmoothingMode;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        try
+        {
+            // Top-left faint blue radial edge glow
+            DrawRadialAtmosphereGlow(
+                g,
+                new PointF(originOffset.X - 60f, originOffset.Y - 40f),
+                460f,
+                IsDarkMode ? Color.FromArgb(20, 37, 99, 235) : Color.FromArgb(14, 29, 78, 216));
+
+            // Bottom-right faint amber-blue radial edge glow
+            var brCenter = new PointF(originOffset.X + viewportRect.Width - 40f, originOffset.Y + viewportRect.Height - 20f);
+            DrawRadialAtmosphereGlow(
+                g,
+                brCenter,
+                440f,
+                IsDarkMode ? Color.FromArgb(14, 59, 130, 246) : Color.FromArgb(9, 37, 99, 235));
+            DrawRadialAtmosphereGlow(
+                g,
+                new PointF(brCenter.X - 24f, brCenter.Y - 12f),
+                320f,
+                IsDarkMode ? Color.FromArgb(13, 245, 158, 11) : Color.FromArgb(9, 217, 119, 6));
+
+            // Low-opacity 24px dot-grid (clipped to visible region for fast zero-flicker repaints)
+            const int spacing = 24;
+            var clip = Rectangle.Intersect(viewportRect, Rectangle.Ceiling(g.ClipBounds));
+            if (!clip.IsEmpty)
+            {
+                var dotColor = IsDarkMode
+                    ? Color.FromArgb(18, 255, 255, 255)
+                    : Color.FromArgb(20, 15, 23, 42);
+                using var dotBrush = new SolidBrush(dotColor);
+
+                var offsetX = ((originOffset.X % spacing) + spacing) % spacing;
+                var offsetY = ((originOffset.Y % spacing) + spacing) % spacing;
+                var firstCol = (int)Math.Floor((clip.Left - 2 - offsetX) / (double)spacing);
+                var firstRow = (int)Math.Floor((clip.Top - 2 - offsetY) / (double)spacing);
+                var startX = firstCol * spacing + offsetX;
+                var startY = firstRow * spacing + offsetY;
+
+                for (var y = startY; y <= clip.Bottom + 2; y += spacing)
+                {
+                    for (var x = startX; x <= clip.Right + 2; x += spacing)
+                    {
+                        g.FillEllipse(dotBrush, x - 0.85f, y - 0.85f, 1.7f, 1.7f);
+                    }
+                }
+            }
+        }
+        finally
+        {
+            g.SmoothingMode = prevSmoothing;
+        }
+    }
+
+    private static void DrawRadialAtmosphereGlow(Graphics g, PointF center, float radius, Color centerColor)
+    {
+        if (radius <= 1f || centerColor.A <= 0)
+            return;
+
+        var bounds = new RectangleF(center.X - radius, center.Y - radius, radius * 2f, radius * 2f);
+        if (!bounds.IntersectsWith(g.ClipBounds))
+            return;
+
+        using var path = new GraphicsPath();
+        path.AddEllipse(bounds);
+        using var brush = new PathGradientBrush(path)
+        {
+            CenterPoint = center,
+            CenterColor = centerColor,
+            SurroundColors = [Color.FromArgb(0, centerColor)]
+        };
+        g.FillPath(brush, path);
+    }
+
     private static string ResolveFontFamily(params string[] candidates)
     {
         using var installed = new InstalledFontCollection();
@@ -777,13 +878,13 @@ public sealed class RoundedCardPanel : Panel
     public Color FillColor { get; set; } = UiTheme.CardSurface;
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public Color HoverFillColor { get; set; } = UiTheme.SurfaceLow;
+    public Color HoverFillColor { get; set; } = UiTheme.CardHoverSurface;
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Color BorderColor { get; set; } = UiTheme.Border;
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public Color HoverBorderColor { get; set; } = UiTheme.Primary;
+    public Color HoverBorderColor { get; set; } = UiTheme.BorderHover;
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public int CornerRadius { get; set; } = 12;
@@ -794,6 +895,16 @@ public sealed class RoundedCardPanel : Panel
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool IsHighlighted { get; set; }
 
+    protected override CreateParams CreateParams
+    {
+        get
+        {
+            var cp = base.CreateParams;
+            cp.Style |= 0x02000000; // WS_CLIPCHILDREN
+            return cp;
+        }
+    }
+
     public RoundedCardPanel()
     {
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.SupportsTransparentBackColor, true);
@@ -802,19 +913,26 @@ public sealed class RoundedCardPanel : Panel
         BackColor = Color.Transparent;
     }
 
-    public Color GetCurrentFillColor() => Role switch
+    public Color GetCurrentFillColor()
     {
-        CardSurfaceRole.Inset => UiTheme.SurfaceLow,
-        CardSurfaceRole.Track => UiTheme.SurfaceContainer,
-        _ => UiTheme.CardSurface
-    };
+        if (IsHighlighted)
+            return UiTheme.IsDarkMode ? ColorTranslator.FromHtml("#0F1420") : ColorTranslator.FromHtml("#F8FAFF");
+        if (InteractiveHover && _hovered)
+            return Role == CardSurfaceRole.Card ? UiTheme.CardHoverSurface : UiTheme.SurfaceHigh;
+        return Role switch
+        {
+            CardSurfaceRole.Inset => UiTheme.SurfaceLow,
+            CardSurfaceRole.Track => UiTheme.SurfaceContainer,
+            _ => UiTheme.CardSurface
+        };
+    }
 
     public void ApplyRoleColors()
     {
         FillColor = GetCurrentFillColor();
-        HoverFillColor = Role == CardSurfaceRole.Card ? UiTheme.SurfaceLow : UiTheme.SurfaceHigh;
+        HoverFillColor = Role == CardSurfaceRole.Card ? UiTheme.CardHoverSurface : UiTheme.SurfaceHigh;
         BorderColor = UiTheme.Border;
-        HoverBorderColor = UiTheme.Primary;
+        HoverBorderColor = UiTheme.BorderHover;
         Invalidate();
     }
 
@@ -840,20 +958,52 @@ public sealed class RoundedCardPanel : Panel
     protected override void OnPaint(PaintEventArgs e)
     {
         var g = e.Graphics;
-        g.Clear(UiTheme.ResolveOpaqueParentBackColor(this));
+        if (BackColor != Color.Transparent)
+            g.Clear(UiTheme.ResolveOpaqueParentBackColor(this));
         g.SmoothingMode = SmoothingMode.AntiAlias;
 
-        var rect = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
-        var active = IsHighlighted || (InteractiveHover && _hovered);
-        var baseFill = GetCurrentFillColor();
-        var hoverFill = Role == CardSurfaceRole.Card ? UiTheme.SurfaceLow : UiTheme.SurfaceHigh;
-        var fill = active ? hoverFill : baseFill;
-        var border = active ? UiTheme.Primary : UiTheme.Border;
+        var rect = new RectangleF(0.5f, 0.5f, Math.Max(1f, Width - 1.5f), Math.Max(1f, Height - 1.5f));
+        var isHovered = InteractiveHover && _hovered;
+        var fill = GetCurrentFillColor();
+        var border = IsHighlighted
+            ? UiTheme.Primary
+            : (isHovered ? UiTheme.BorderHover : UiTheme.Border);
 
         using var path = UiTheme.CreateRoundedRectPath(rect, CornerRadius);
-        using var brush = new SolidBrush(fill);
-        using var pen = new Pen(border, IsHighlighted ? 1.5f : 1f);
-        g.FillPath(brush, path);
+        using (var brush = new SolidBrush(fill))
+            g.FillPath(brush, path);
+
+        if (IsHighlighted && rect.Height > 4f && rect.Width > 4f)
+        {
+            var gState = g.Save();
+            try
+            {
+                g.SetClip(path, CombineMode.Intersect);
+                var glowH = Math.Max(16f, rect.Height * 0.48f);
+                var glowRect = new RectangleF(rect.X, rect.Y, rect.Width, glowH);
+                var glowTop = UiTheme.IsDarkMode
+                    ? Color.FromArgb(26, 59, 130, 246)
+                    : Color.FromArgb(15, 29, 78, 216);
+                using var glowBrush = new LinearGradientBrush(
+                    glowRect,
+                    glowTop,
+                    Color.FromArgb(0, glowTop),
+                    LinearGradientMode.Vertical);
+                g.FillRectangle(glowBrush, glowRect);
+
+                var insetX = Math.Min(CornerRadius, rect.Width * 0.25f);
+                using var topHairline = new Pen(
+                    UiTheme.IsDarkMode ? Color.FromArgb(45, 96, 165, 250) : Color.FromArgb(32, 37, 99, 235),
+                    1f);
+                g.DrawLine(topHairline, rect.X + insetX, rect.Y + 1f, rect.Right - insetX, rect.Y + 1f);
+            }
+            finally
+            {
+                g.Restore(gState);
+            }
+        }
+
+        using var pen = new Pen(border, IsHighlighted ? 1.2f : 1f);
         g.DrawPath(pen, path);
     }
 }
@@ -922,19 +1072,25 @@ public sealed class PillBadge : Control
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
 
-        var (bg, fg, dot) = _variant switch
+        var (bg, fg, dot, border) = _variant switch
         {
-            StitchBadgeVariant.Success => (UiTheme.SecondaryContainer, UiTheme.OnSecondaryContainer, UiTheme.Secondary),
-            StitchBadgeVariant.Primary => (UiTheme.PrimarySoft, UiTheme.Primary, UiTheme.Primary),
-            StitchBadgeVariant.Error => (UiTheme.ErrorContainer, UiTheme.OnErrorContainer, UiTheme.Error),
-            StitchBadgeVariant.Warning => (UiTheme.WarningContainer, UiTheme.OnWarningContainer, UiTheme.OnWarningContainer),
-            _ => (UiTheme.SurfaceHigh, UiTheme.TextSecondary, UiTheme.TextMuted)
+            StitchBadgeVariant.Success => (UiTheme.SecondaryContainer, UiTheme.OnSecondaryContainer, UiTheme.Secondary, Color.Transparent),
+            StitchBadgeVariant.Primary => (UiTheme.PrimarySoft, UiTheme.Primary, UiTheme.Primary, Color.Transparent),
+            StitchBadgeVariant.Error => (UiTheme.ErrorContainer, UiTheme.OnErrorContainer, UiTheme.Error, Color.Transparent),
+            StitchBadgeVariant.Warning => (UiTheme.WarningContainer, UiTheme.OnWarningContainer, UiTheme.OnWarningContainer, Color.Transparent),
+            _ => (UiTheme.SecondaryButtonBg, UiTheme.TextSecondary, UiTheme.TextMuted, UiTheme.SecondaryButtonBorder)
         };
 
-        var rect = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
+        var rect = new RectangleF(0.5f, 0.5f, Math.Max(1f, Width - 1.5f), Math.Max(1f, Height - 1.5f));
         using var path = UiTheme.CreateRoundedRectPath(rect, Height / 2f);
-        using var bgBrush = new SolidBrush(bg);
-        g.FillPath(bgBrush, path);
+        using (var bgBrush = new SolidBrush(bg))
+            g.FillPath(bgBrush, path);
+
+        if (border != Color.Transparent)
+        {
+            using var borderPen = new Pen(border, 1f);
+            g.DrawPath(borderPen, path);
+        }
 
         var textLeft = 10;
         if (_showDot)
