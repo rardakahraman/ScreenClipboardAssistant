@@ -65,7 +65,7 @@ public static class PrivacyGuardService
         RegexTimeout);
 
     private static readonly Regex IbanPattern = new(
-        @"(?<![A-Za-z0-9])[A-Za-z]{2}\d{2}(?:[ \t\-]?[A-Za-z0-9]){11,30}(?![A-Za-z0-9])",
+        @"(?<![A-Za-z0-9])(?:[A-Za-z]{2}\d{2}[A-Za-z0-9]{11,30}|[A-Z]{2}\d{2}(?:[ \t\-][A-Z0-9]{2,4}){3,7}(?:[ \t\-][A-Z0-9]{1,4})?)(?![A-Za-z0-9])",
         RegexOptions.Compiled,
         RegexTimeout);
 
@@ -75,7 +75,7 @@ public static class PrivacyGuardService
         RegexTimeout);
 
     private static readonly Regex EmailPattern = new(
-        @"(?<![A-Za-z0-9._%+\-])[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}(?![A-Za-z0-9._%+\-])",
+        @"(?<![A-Za-z0-9._%+\-])[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}(?!(?:[A-Za-z0-9_%+\-]|\.[A-Za-z0-9]))",
         RegexOptions.Compiled,
         RegexTimeout);
 

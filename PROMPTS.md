@@ -436,3 +436,38 @@ Yapılacaklar:
 
 #### Manuel Müdahaleler / Düzeltmeler
 - `web/styles.css` içinde `.api-override-box` genel kuralının `.sidebar-api-details` üst çizgisini ezmesi daha özgül `.sidebar-api-card .api-override-box.sidebar-api-details` seçicisiyle giderildi.
+
+---
+
+### 2027-01-01 — Faz 3F — Merge Öncesi Son Denetim (`/grill-me`) ve v3.0.0 Teslim Cilası
+
+#### Kritik Promptlar
+```text
+/grill-me  ScreenClipboardAssistant v3.0.0 projesini `feat/v3-fullstack` dalından `main` dalına birleştirmeden ve teslim etmeden önce uçtan uca sorgula.
+
+Şu anki durum:
+- Backend (.NET 9 API + Infrastructure + Application + Domain): Neon PostgreSQL + Render Docker üzerinde canlı (`https://screenclipboardassistant.onrender.com`).
+- WinForms (.NET 11, kök dizinde, 0 harici NuGet): Yerleşik `HttpClient` + DPAPI ile isteğe bağlı manuel bulut senkronizasyonu eklendi.
+- Web (`web/`, saf HTML5/CSS3/ES6, 0 build/node_modules): Vercel üzerinde canlı (`https://screenclipboardassistant.vercel.app`), TR/EN, koyu/açık tema, imleç ışıltısı ve `textContent` XSS koruması tamam.
+- Derleme/test: 6/6 proje 0 hata, 96/96 test geçiyor.
+
+Odaklanmanı istediğim alanlar:
+1. Güvenlik ve gizlilik: CORS, JWT, DPAPI, `PrivacyGuardService` (IBAN/e-posta/telefon/API anahtarı), `EnsureCreated()` yasağı, hardcode sır veya DB dosyası sızıntısı.
+2. Mimari ve teslim hijyeni: `ScreenClipboardAssistant.csproj` kök dizinde ve 0 NuGet mı, `main`'e merge sonrası Render/Vercel'de kırılacak bir yol/ayar var mı, gereksiz/artık dosya duruyor mu?
+3. Hata/uç durumlar: API uyurken (Render cold start 50sn) WinForms veya Web donuyor/çöküyor mu, 401/süresi dolmuş token akışı temiz mi?
+4. Dokümantasyon: `README.md` ve `PROMPTS.md` değerlendirme/sunum için neleri eksik bırakıyor?
+
+Şimdilik kod dosyalarında değişiklik YAPMA; yalnızca bulguları öncelik sırasına göre (Kritik / Orta / Düşük) listele ve kısa, net karar soruları sor.
+```
+
+#### Kullanılan Slash Command'lar
+- `/grill-me` — `feat/v3-fullstack` → `main` birleştirmesi öncesi güvenlik, teslim hijyeni, Render cold start uç durumları ve dokümantasyon eksiklerini sorgulayıp karar ağacıyla son cila kapsamını netleştirme.
+
+#### Çıktı Özeti
+- **WinForms `PrivacyGuardService` Senkronizasyonu:** Faz 3C'de API tarafında giderilen IBAN (cümle ortası greedy eşleşme) ve e-posta (cümle sonu nokta negatif lookahead) regex sınır hataları WinForms `Services/PrivacyGuardService.cs` içine de birebir uygulandı.
+- **Render Cold Start (~50sn) Dayanıklılığı:** WinForms `Services/CloudSyncService.cs` `HttpClient` zaman aşımı `25sn` → `65sn` olarak güncellendi; Web istemcisinde (`web/app.js`, `web/i18n.js`) ilk `/health` kontrolü 4,5 saniyeyi aşarsa header durum göstergesinde TR/EN `"API uyanıyor (~30-50sn)"` / `"Waking API (~30-50s)"` bilgilendirmesi eklendi.
+- **Sürüm, Hijyen ve v3.0.0 `README.md`:** Kullanıcı onayıyla `ScreenClipboardAssistant.csproj` sürümü `3.0.0` yapıldı (TFM `net11.0-windows10.0.19041.0` ve 0 NuGet korundu), çalışma dizinindeki yerel `screenclipboard.db` / `screenclipboard.dev.db` artıkları temizlendi ve `README.md` canlı Render/Vercel linkleri, Mermaid mimari diyagramı, kurulum/test komutları ve ortam değişkenleriyle v3.0.0 seviyesine güncellendi.
+- **Doğrulama:** `dotnet build ScreenClipboardAssistant.sln` **6/6 proje, 0 uyarı / 0 hata**; `dotnet test` **96/96 geçti**; statik güvenlik ve git hijyen kontrolleri temiz tamamlandı.
+
+#### Manuel Müdahaleler / Düzeltmeler
+- `/grill-me` oturumunda tüm son cila maddeleri (WinForms `PrivacyGuardService` senkronu, 65sn cold-start timeout + Web uyanma göstergesi, canlı linkli v3.0.0 `README.md`, `<Version>3.0.0</Version>` ve yerel `*.db` temizliği) onaylandı; git commit, `main`'e merge ve push işlemleri kullanıcı kontrolüne bırakıldı.

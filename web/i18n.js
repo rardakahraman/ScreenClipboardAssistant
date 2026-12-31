@@ -9,6 +9,7 @@
       themeDark: "Koyu Tema",
       logout: "Çıkış",
       apiChecking: "API kontrol ediliyor",
+      apiWaking: "API uyanıyor (~30-50sn)",
       apiOnline: "API Çevrimiçi",
       apiOffline: "API Erişilemez",
 
@@ -182,6 +183,7 @@
       themeDark: "Dark Theme",
       logout: "Sign Out",
       apiChecking: "Checking API",
+      apiWaking: "Waking API (~30-50s)",
       apiOnline: "API Online",
       apiOffline: "API Unreachable",
 

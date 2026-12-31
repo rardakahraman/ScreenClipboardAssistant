@@ -78,7 +78,8 @@ public sealed class CloudSyncService
 
     private static readonly HttpClient SharedHttpClient = new()
     {
-        Timeout = TimeSpan.FromSeconds(25)
+        // Allow enough headroom for cloud free-tier cold starts (~45-55s on Render).
+        Timeout = TimeSpan.FromSeconds(65)
     };
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)

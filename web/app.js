@@ -220,20 +220,30 @@
 
   function setApiHealthStatus(statusKind) {
     state.apiHealthState = statusKind;
-    els.apiStatusPill.className = `status-pill ${statusKind}`;
+    const pillClass = statusKind === "waking" ? "checking" : statusKind;
+    els.apiStatusPill.className = `status-pill ${pillClass}`;
     const key = statusKind === "ok"
       ? "apiOnline"
-      : (statusKind === "error" ? "apiOffline" : "apiChecking");
+      : (statusKind === "error"
+        ? "apiOffline"
+        : (statusKind === "waking" ? "apiWaking" : "apiChecking"));
     els.apiStatusText.textContent = tr(key);
   }
 
   async function probeApiHealthSilently() {
     setApiHealthStatus("checking");
+    const wakingTimer = window.setTimeout(() => {
+      if (state.apiHealthState === "checking") {
+        setApiHealthStatus("waking");
+      }
+    }, 4500);
     try {
       await apiFetch("/health", { auth: false });
       setApiHealthStatus("ok");
     } catch {
       setApiHealthStatus("error");
+    } finally {
+      window.clearTimeout(wakingTimer);
     }
   }
 
