@@ -252,3 +252,66 @@ Yapılacaklar:
 - İlk Faz 3A `/teamwork` oturumu ara onay sırasında `Waiting for subagent` kilidinde kaldığı için proje dosyaları değişmeden kapatılıp tek seferlik doğrudan oturumla tamamlandı.
 - WinForms bulut gönderim akışı yalnızca manuel "Son Kaydı Buluta Gönder" butonu olarak sınırlandırıldı (otomatik buluta gönderme eklenmedi).
 - `GATE_RESULT.md` dosyası proje kök dizininde bırakılmadı; doğrulama özeti yalnızca yanıt içinde paylaşıldı.
+
+---
+
+### 2027-01-01 — Faz 3C — Web Görsel İyileştirme, TR/EN Dil Desteği ve Seed Düzeltmesi
+
+#### Kritik Promptlar
+```text
+ScreenClipboardAssistant v3.0.0 için Faz 3C (Web arayüzü görsel zenginleştirme, TR/EN dil desteği, gerçek uygulama simgesi ve DatabaseSeeder düzeltmesi) değişikliklerini .agents/rules/ kurallarına uyarak doğrudan uygula.
+
+ÖNEMLİ — ARA ONAY İÇİN DURMA VE /teamwork BAŞLATMA:
+Doğrudan uygula, derle, test et ve sonucu raporla (yalnızca terminal komutları için standart izin isteyebilirsin).
+
+Kritik Sınırlar:
+- `web/` klasörü sıfır build aracı ve sıfır `node_modules` (saf HTML5/CSS3/ES6) olarak kalacak; harici CDN ikon/CSS kütüphanesi ekleme.
+- `web/` içinde `innerHTML`, `outerHTML`, `document.write` veya `eval(` KULLANMA; tüm dinamik metinleri `textContent` ve güvenli DOM düğümleriyle oluştur.
+- WinForms projesine (`ScreenClipboardAssistant.csproj`) yeni NuGet ekleme ve `EnsureCreated()` kullanma.
+- Yeni EF Core migration üretmeden, mevcut veritabanı şemasını koruyarak ilerle.
+
+Yapılacaklar:
+
+1. Gerçek Uygulama Simgesi (`web/`):
+   - Proje deposundaki `assets/`, `Package/` veya `Properties/` altındaki mevcut uygulama simgesini (en net PNG/ICO) bul ve `web/` klasörüne kopyala (Vercel Root Directory `web` olduğu için `../assets/...` göreceli yolu çalışmaz).
+   - Header'daki düz mavi "SCA" kutusunu bu gerçek simgeyle değiştir.
+   - `web/index.html` içine favicon ve Apple touch icon bağlantılarını ekle; `web/manifest.webmanifest` ikon listesini bu yeni dosya yoluna göre güncelle.
+
+2. Türkçe / İngilizce (TR | EN) Dil Desteği (`web/`):
+   - Header'da tema değiştirme butonunun hemen yanına koyu/açık tema uyumlu, sade bir `TR | EN` dil geçiş düğmesi ekle.
+   - Tüm arayüz metinlerini (başlıklar, sekmeler, butonlar, form etiketleri, placeholder'lar, rozetler, durum/hata mesajları, boş durum metinleri, modal başlıkları ve giriş/kayıt ekranı) kapsayan düzenli bir sözlük yapısı ekle (örn. `web/i18n.js` veya `web/app.js` içinde).
+   - Varsayılan dil `tr` olsun, kullanıcı seçimi `localStorage` içinde saklansın ve sayfa yenilenmeden tüm görünüm (ve `document.documentElement.lang`) anında güncellensin.
+
+3. Görsel Zenginleştirme (`web/styles.css`, `web/index.html`, `web/app.js`):
+   - Saf siyah / koyu gri ağırlıklı minimalist ve yüksek kontrastlı estetiği koru (abartılı neon veya renk karmaşası yapma); açık temanın da aynı özenle dengeli kalmasını sağla.
+   - Görsel hiyerarşi ve derinlik ekle: üst bölümde çok hafif bir ortam ışıması, daha rafine kart kenarlıkları, yumuşak hover vurguları, dengeli boşluklar ve daha keskin tipografi hiyerarşisi.
+   - Sekmelere (`Kayıtlarım`, `Yeni Kayıt`, `Prompt Şablonları`, `Admin Paneli`), temel butonlara (yenile, ara, filtrele, tema, dil, çıkış, kopyala, sil, detay aç) ve boş durumlara harici kütüphane olmadan hafif, satır içi (inline) SVG ikonlar ekle.
+   - Rozetleri (`Global`, `Kişisel`, `FileText`, `ClipboardText`, `ScreenSnip`, `AI Analizi Var`) yumuşak yarı saydam arka planlı ve ince kenarlıklı modern hap (pill) tasarımına geçir.
+   - Kart özetlerinde ve detay modalında geçen `[REDACTED: ...]` etiketlerini `innerHTML` kullanmadan (metni parçalayıp `document.createTextNode` ve `span` düğümleri üreterek) hafif vurgulu monospace etiketler olarak göster.
+   - Header veya alt bilgi alanına API bağlantı durumunu gösteren küçük ve sade bir durum göstergesi ekle.
+   - `%100` yakınlaştırmada masaüstünde ferah, `375px–390px` mobil ekranlarda sıfır yatay taşmalı responsive düzeni koru.
+
+4. Başlangıç Verileri (DatabaseSeeder) ve Şablon Dili:
+   - `DatabaseSeeder` içindeki 3 yerleşik global prompt şablonunu ("Explain Error or Code Snippet", "Extract Structured Table", "Summarize & Extract Key Points") doğal Türkçe başlık ve prompt metinleriyle güncelle.
+   - Canlı Neon PostgreSQL veritabanı zaten seed edildiği için `DatabaseSeeder` idempotent kalacak şekilde, `IsGlobal == true` olan ve eski İngilizce başlıklarla birebir eşleşen mevcut kayıtlar varsa başlangıçta bunları yeni Türkçe hâlleriyle güncelle (yeni kopya oluşturma).
+   - `Vendor Payment Summary` örnek kaydındaki açık `TR330006100519786457841326` IBAN'ını ve `ops@example.org` adresini `PrivacyGuard` üzerinden maskele; veritabanında bu kayıt hâlâ maskesiz duruyorsa başlangıçta bir kez `RedactedOcrText` alanını maskeli hâliyle güncelle.
+   - Web tarafında yalnızca bu 3 yerleşik global şablon için hafif bir istemci çeviri eşlemesi ekle: kullanıcı dili `EN` yaptığında bu 3 varsayılan şablon İngilizce görünsün, kullanıcıların kendi eklediği şablonlar ise yazıldığı dilde kalsın.
+
+5. Doğrulama ve `PROMPTS.md`:
+   - Eski İngilizce şablon başlıklarını veya `Vendor Payment Summary` maskesiz metnini kontrol eden mevcut birim/entegrasyon testi varsa güncelle.
+   - `dotnet build ScreenClipboardAssistant.sln` (6/6 proje 0 hata) ve `dotnet test tests/ScreenClipboardAssistant.Tests/ScreenClipboardAssistant.Tests.csproj` çalıştır; tüm testlerin geçtiğini doğrula.
+   - `PROMPTS.md` sonuna `2027-01-01` tarihiyle "Faz 3C — Web Görsel İyileştirme, TR/EN Dil Desteği ve Seed Düzeltmesi" kaydını, gönderdiğim bu promptun birebir tam hâliyle ekle.
+```
+
+#### Kullanılan Slash Command'lar
+- Bu fazda slash command kullanılmadı; doğrudan oturum üzerinden uçtan uca geliştirme, hata giderme ve doğrulama yapıldı.
+
+#### Çıktı Özeti
+- **Gerçek Uygulama Simgesi (`web/`):** Kök dizindeki `app.ico` dosyası `web/app.ico` olarak kopyalandı ve 256x256 `web/app-icon.png` üretildi. Header'daki "SCA" kutusu gerçek simgeyle değiştirildi; favicon, Apple touch icon ve `web/manifest.webmanifest` ikon listesi güncellendi.
+- **TR | EN Dil Desteği (`web/i18n.js`, `web/app.js`, `web/index.html`):** Header'a `TR | EN` dil geçiş düğmesi ve eksiksiz TR/EN sözlüğü eklendi (`localStorage` kalıcı, `document.documentElement.lang` ve tüm görünüm anlık güncellenir). Yalnızca 3 yerleşik global şablon için istemci tarafı EN eşlemesi eklendi; kullanıcı şablonları yazıldığı dilde bırakıldı.
+- **Görsel Zenginleştirme (`web/styles.css`, `web/index.html`, `web/app.js`):** Saf siyah/koyu gri minimalist koyu tema ve dengeli açık tema, üst bölümde hafif ortam ışıması, rafine kart kenarlıkları/hover vurguları, satır içi (inline) SVG ikonlar, yarı saydam pill rozetler, `document.createTextNode` + `span.redacted-chip` ile güvenli `[REDACTED: ...]` vurguları, detay modalında kopyala butonları ve header'da canlı API bağlantı durum göstergesi eklendi (`innerHTML` kullanımı: 0).
+- **DatabaseSeeder ve PrivacyGuard Düzeltmesi:** `DatabaseSeeder` içindeki 3 yerleşik global şablon Türkçeye geçirildi ve canlı DB'deki eski İngilizce başlıkları çift kayıt oluşturmadan güncelleyen idempotent yapı eklendi. `Vendor Payment Summary` kaydındaki IBAN/e-posta maskelemesini engelleyen iki gerçek regex hatası (`PrivacyGuardService` içindeki greedy IBAN eşleşmesi ve cümle sonu noktalı e-posta negatif lookahead hatası) düzeltildi; mevcut DB'de maskesiz kalmış `Vendor Payment Summary` kaydını başlangıçta bir kez maskeleyen idempotent güncelleme eklendi.
+- **Doğrulama:** `dotnet build ScreenClipboardAssistant.sln` tüm 6 projede **0 uyarı / 0 hata**; `dotnet test` **96/96 geçti**; statik kontroller (`innerHTML`, `EnsureCreated`, WinForms NuGet) **0 ihlal** ile doğrulandı.
+
+#### Manuel Müdahaleler / Düzeltmeler
+- `DatabaseSeeder` entegrasyon testi sırasında `PrivacyGuardService` içindeki iki gerçek regex sınır hatası yakalandı: (1) boşluklu/boşluksuz IBAN regex'inin cümle ortasında takip eden kelimeleri yutması ve (2) e-posta regex'inin cümle sonu noktasını (`.`) negatif lookahead ile reddetmesi. İki regex de düzeltilerek hem birim hem entegrasyon testleriyle doğrulandı.

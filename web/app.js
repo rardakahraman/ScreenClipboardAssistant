@@ -1,10 +1,14 @@
 (() => {
   "use strict";
 
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const REDACTED_REGEX = /(\[REDACTED:[^\]]+\])/g;
+
   const STORAGE_KEYS = {
     token: "sca_web_access_token",
     user: "sca_web_user",
     theme: "sca_web_theme",
+    lang: "sca_web_lang",
     apiUrlOverride: "sca_web_api_url_override"
   };
 
@@ -14,21 +18,33 @@
       : "http://localhost:5000";
 
   const state = {
+    lang: localStorage.getItem(STORAGE_KEYS.lang) === "en" ? "en" : "tr",
     token: localStorage.getItem(STORAGE_KEYS.token) || "",
     user: safeParseJson(localStorage.getItem(STORAGE_KEYS.user)),
     activeView: "captures",
     capturesPage: 1,
     capturesTotalPages: 1,
+    lastCapturesPaged: null,
     templates: [],
+    adminTemplates: [],
+    activeModalDetail: null,
     activeModalCaptureId: null,
     activeBlobUrls: [],
     selectedImageBase64: null,
     selectedImageFileName: null,
-    selectedImageContentType: null
+    selectedImageContentType: null,
+    apiHealthState: "checking"
   };
 
   const els = {
+    apiStatusPill: document.getElementById("apiStatusPill"),
+    apiStatusText: document.getElementById("apiStatusText"),
+    langToggleBtn: document.getElementById("langToggleBtn"),
+    langToggleText: document.getElementById("langToggleText"),
     themeToggleBtn: document.getElementById("themeToggleBtn"),
+    themeToggleText: document.getElementById("themeToggleText"),
+    themeIconSun: document.getElementById("themeIconSun"),
+    themeIconMoon: document.getElementById("themeIconMoon"),
     logoutBtn: document.getElementById("logoutBtn"),
     userChip: document.getElementById("userChip"),
     globalAlert: document.getElementById("globalAlert"),
@@ -120,6 +136,8 @@
     modalCloseBtn: document.getElementById("modalCloseBtn"),
     modalDoneBtn: document.getElementById("modalDoneBtn"),
     modalDeleteBtn: document.getElementById("modalDeleteBtn"),
+    modalCopyOcrBtn: document.getElementById("modalCopyOcrBtn"),
+    modalCopyAnalysisBtn: document.getElementById("modalCopyAnalysisBtn"),
     modalWarningBanner: document.getElementById("modalWarningBanner"),
     modalPrivacySummary: document.getElementById("modalPrivacySummary"),
     modalImageSection: document.getElementById("modalImageSection"),
@@ -129,6 +147,10 @@
     modalAnalysisText: document.getElementById("modalAnalysisText")
   };
 
+  function tr(key, vars) {
+    return window.SCA_I18N.t(state.lang, key, vars);
+  }
+
   function safeParseJson(raw) {
     if (!raw) return null;
     try {
@@ -136,6 +158,39 @@
     } catch {
       return null;
     }
+  }
+
+  function createSvgIcon(paths) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("class", "icon");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    paths.forEach((d) => {
+      const p = document.createElementNS(SVG_NS, "path");
+      p.setAttribute("d", d);
+      svg.appendChild(p);
+    });
+    return svg;
+  }
+
+  // Renders plain text while styling [REDACTED: ...] tags safely using DOM nodes only.
+  function renderRedactedText(container, rawText) {
+    container.textContent = "";
+    const text = String(rawText || "");
+    if (!text) return;
+
+    const parts = text.split(REDACTED_REGEX);
+    parts.forEach((part) => {
+      if (!part) return;
+      if (part.startsWith("[REDACTED:") && part.endsWith("]")) {
+        const chip = document.createElement("span");
+        chip.className = "redacted-chip";
+        chip.textContent = part;
+        container.appendChild(chip);
+      } else {
+        container.appendChild(document.createTextNode(part));
+      }
+    });
   }
 
   function getApiBaseUrl() {
@@ -151,6 +206,26 @@
     els.authApiUrlInput.value = url;
     els.workspaceApiUrlInput.value = url;
     els.activeApiUrlLabel.textContent = url;
+    els.apiStatusPill.title = url;
+  }
+
+  function setApiHealthStatus(statusKind) {
+    state.apiHealthState = statusKind;
+    els.apiStatusPill.className = `status-pill ${statusKind}`;
+    const key = statusKind === "ok"
+      ? "apiOnline"
+      : (statusKind === "error" ? "apiOffline" : "apiChecking");
+    els.apiStatusText.textContent = tr(key);
+  }
+
+  async function probeApiHealthSilently() {
+    setApiHealthStatus("checking");
+    try {
+      await apiFetch("/health", { auth: false });
+      setApiHealthStatus("ok");
+    } catch {
+      setApiHealthStatus("error");
+    }
   }
 
   function setApiUrlOverride(rawUrl) {
@@ -158,16 +233,52 @@
     if (!trimmed) {
       localStorage.removeItem(STORAGE_KEYS.apiUrlOverride);
       syncApiUrlInputs();
-      showAlert("Varsayılan API adresine dönüldü.", "info");
+      showAlert(tr("msgDefaultUrlRestored"), "info");
+      probeApiHealthSilently();
       return;
     }
     if (!/^https?:\/\/.+/i.test(trimmed)) {
-      showAlert("Lütfen http:// veya https:// ile başlayan geçerli bir API adresi girin.", "error");
+      showAlert(tr("errInvalidUrl"), "error");
       return;
     }
     localStorage.setItem(STORAGE_KEYS.apiUrlOverride, trimmed);
     syncApiUrlInputs();
-    showAlert(`API adresi güncellendi: ${trimmed}`, "success");
+    showAlert(tr("msgApiUrlUpdated", { url: trimmed }), "success");
+    probeApiHealthSilently();
+  }
+
+  function applyLanguage(lang) {
+    state.lang = lang === "en" ? "en" : "tr";
+    localStorage.setItem(STORAGE_KEYS.lang, state.lang);
+    document.documentElement.lang = state.lang;
+    document.title = tr("pageTitle");
+
+    els.langToggleText.textContent = state.lang === "tr" ? "TR | en" : "tr | EN";
+
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const key = el.getAttribute("data-i18n");
+      if (key) el.textContent = tr(key);
+    });
+
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+      const key = el.getAttribute("data-i18n-placeholder");
+      if (key) el.setAttribute("placeholder", tr(key));
+    });
+
+    updateThemeToggleLabel();
+    setApiHealthStatus(state.apiHealthState);
+
+    if (state.lastCapturesPaged) {
+      renderCaptures(state.lastCapturesPaged);
+    }
+    renderTemplates();
+    populateTemplateDropdown();
+    if (state.adminTemplates.length > 0) {
+      renderAdminTemplates(state.adminTemplates);
+    }
+    if (state.activeModalDetail && !els.captureModalBackdrop.classList.contains("hidden")) {
+      populateModalDetail(state.activeModalDetail);
+    }
   }
 
   function initTheme() {
@@ -175,13 +286,21 @@
     applyTheme(saved === "light" ? "light" : "dark");
   }
 
+  function updateThemeToggleLabel() {
+    const current = document.documentElement.getAttribute("data-theme") || "dark";
+    const isDark = current === "dark";
+    els.themeToggleText.textContent = isDark ? tr("themeLight") : tr("themeDark");
+    els.themeIconSun.classList.toggle("hidden", !isDark);
+    els.themeIconMoon.classList.toggle("hidden", isDark);
+  }
+
   function applyTheme(theme) {
     document.documentElement.setAttribute("data-theme", theme);
     localStorage.setItem(STORAGE_KEYS.theme, theme);
-    els.themeToggleBtn.textContent = theme === "dark" ? "Açık Tema" : "Koyu Tema";
+    updateThemeToggleLabel();
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute("content", theme === "dark" ? "#09090b" : "#f4f5f7");
+      metaTheme.setAttribute("content", theme === "dark" ? "#070709" : "#f4f5f8");
     }
   }
 
@@ -239,15 +358,18 @@
         body: options.json !== undefined ? JSON.stringify(options.json) : options.body
       });
     } catch {
-      throw new Error(
-        `API sunucusuna (${getApiBaseUrl()}) ulaşılamadı. Sunucunun çalıştığından ve CORS izinlerinin doğru yapılandırıldığından emin olun.`
-      );
+      setApiHealthStatus("error");
+      throw new Error(tr("errApiUnreachable", { url: getApiBaseUrl() }));
+    }
+
+    if (response.ok) {
+      setApiHealthStatus("ok");
     }
 
     if (response.status === 401 && options.auth !== false) {
       clearSession();
       renderAuthState();
-      throw new Error("Oturumunuzun süresi doldu veya yetkiniz geçersiz (401). Lütfen tekrar giriş yapın.");
+      throw new Error(tr("errSessionExpired"));
     }
 
     if (!response.ok) {
@@ -289,17 +411,17 @@
       // Ignore non-JSON error body.
     }
 
-    if (response.status === 401) return "E-posta veya şifre hatalı.";
-    if (response.status === 403) return "Bu işlem için yetkiniz bulunmuyor (403).";
-    if (response.status === 404) return "İstenen kayıt bulunamadı (404).";
-    if (response.status === 409) return "Bu kayıt zaten mevcut (409).";
-    return `Sunucu hatası oluştu (HTTP ${response.status}).`;
+    if (response.status === 401) return tr("errInvalidCredentials");
+    if (response.status === 403) return tr("errForbidden");
+    if (response.status === 404) return tr("errNotFound");
+    if (response.status === 409) return tr("errConflict");
+    return tr("errServer", { status: response.status });
   }
 
   function formatDate(iso) {
     if (!iso) return "-";
     try {
-      return new Intl.DateTimeFormat("tr-TR", {
+      return new Intl.DateTimeFormat(state.lang === "en" ? "en-US" : "tr-TR", {
         dateStyle: "short",
         timeStyle: "short"
       }).format(new Date(iso));
@@ -347,11 +469,14 @@
   }
 
   async function testHealth() {
+    setApiHealthStatus("checking");
     try {
       const res = await apiFetch("/health", { auth: false });
       const status = res && res.status ? res.status : "ok";
-      showAlert(`API bağlantısı başarılı (/health: ${status}).`, "success");
+      setApiHealthStatus("ok");
+      showAlert(tr("msgHealthSuccess", { status }), "success");
     } catch (err) {
+      setApiHealthStatus("error");
       showAlert(err.message, "error");
     }
   }
@@ -362,7 +487,7 @@
     const email = els.loginEmail.value.trim();
     const password = els.loginPassword.value;
     if (!email || !password) {
-      showAlert("Lütfen e-posta ve şifre girin.", "error");
+      showAlert(tr("errEmailPasswordRequired"), "error");
       return;
     }
 
@@ -377,7 +502,7 @@
       els.loginPassword.value = "";
       renderAuthState();
       await loadTemplates(true);
-      showAlert(`Hoş geldiniz, ${data.user.displayName}.`, "success");
+      showAlert(tr("msgWelcome", { name: data.user.displayName }), "success");
     } catch (err) {
       showAlert(err.message, "error");
     } finally {
@@ -392,7 +517,7 @@
     const email = els.registerEmail.value.trim();
     const password = els.registerPassword.value;
     if (!displayName || !email || !password) {
-      showAlert("Lütfen tüm kayıt alanlarını doldurun.", "error");
+      showAlert(tr("errRegisterFieldsRequired"), "error");
       return;
     }
 
@@ -407,7 +532,7 @@
       els.registerPassword.value = "";
       renderAuthState();
       await loadTemplates(true);
-      showAlert("Hesabınız oluşturuldu ve giriş yapıldı.", "success");
+      showAlert(tr("msgRegistered"), "success");
     } catch (err) {
       showAlert(err.message, "error");
     } finally {
@@ -423,7 +548,7 @@
     }
     clearSession();
     renderAuthState();
-    showAlert("Oturum kapatıldı.", "info");
+    showAlert(tr("msgLoggedOut"), "info");
   }
 
   async function loadCaptures() {
@@ -438,6 +563,7 @@
 
     try {
       const data = await apiFetch(`/api/v1/captures?${params.toString()}`);
+      state.lastCapturesPaged = data;
       renderCaptures(data);
     } catch (err) {
       showAlert(err.message, "error");
@@ -458,33 +584,33 @@
 
       const title = document.createElement("h3");
       title.className = "item-title";
-      title.textContent = item.title || "Başlıksız Kayıt";
+      title.textContent = item.title || tr("untitledCapture");
 
       const badges = document.createElement("div");
       badges.className = "badge-row";
 
       const srcBadge = document.createElement("span");
-      srcBadge.className = "badge accent";
+      srcBadge.className = "badge badge-source";
       srcBadge.textContent = item.sourceType || "Capture";
       badges.appendChild(srcBadge);
 
       if (item.hasAnalysis) {
         const aiBadge = document.createElement("span");
-        aiBadge.className = "badge success";
-        aiBadge.textContent = "AI Analizi Var";
+        aiBadge.className = "badge badge-ai";
+        aiBadge.textContent = tr("badgeAiAnalysis");
         badges.appendChild(aiBadge);
       }
 
       if (item.imageCount > 0) {
         const imgBadge = document.createElement("span");
-        imgBadge.className = "badge";
-        imgBadge.textContent = `${item.imageCount} Görsel`;
+        imgBadge.className = "badge badge-image";
+        imgBadge.textContent = tr("badgeImages", { count: item.imageCount });
         badges.appendChild(imgBadge);
       }
 
       const preview = document.createElement("p");
       preview.className = "item-preview";
-      preview.textContent = item.redactedOcrTextPreview || "Metin önizlemesi yok.";
+      renderRedactedText(preview, item.redactedOcrTextPreview || tr("noTextPreview"));
 
       const footer = document.createElement("div");
       footer.className = "row-between";
@@ -496,7 +622,13 @@
       const detailBtn = document.createElement("button");
       detailBtn.type = "button";
       detailBtn.className = "btn btn-secondary btn-sm";
-      detailBtn.textContent = "Detayı Aç";
+      detailBtn.appendChild(createSvgIcon([
+        "M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z",
+        "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"
+      ]));
+      const detailLabel = document.createElement("span");
+      detailLabel.textContent = tr("openDetail");
+      detailBtn.appendChild(detailLabel);
       detailBtn.addEventListener("click", () => openCaptureModal(item.id));
 
       footer.appendChild(dateEl);
@@ -509,7 +641,11 @@
       els.capturesList.appendChild(card);
     });
 
-    els.capturesPageInfo.textContent = `Sayfa ${state.capturesPage} / ${state.capturesTotalPages} (Toplam ${paged ? paged.totalCount : 0})`;
+    els.capturesPageInfo.textContent = tr("pageInfo", {
+      page: state.capturesPage,
+      totalPages: state.capturesTotalPages,
+      totalCount: paged ? paged.totalCount : 0
+    });
     els.capturesPrevBtn.disabled = state.capturesPage <= 1;
     els.capturesNextBtn.disabled = state.capturesPage >= state.capturesTotalPages;
   }
@@ -524,8 +660,34 @@
   function closeCaptureModal() {
     revokeModalBlobUrls();
     state.activeModalCaptureId = null;
+    state.activeModalDetail = null;
     els.modalImageContainer.textContent = "";
     els.captureModalBackdrop.classList.add("hidden");
+  }
+
+  function populateModalDetail(detail) {
+    els.modalTitle.textContent = detail.title || tr("modalTitleDefault");
+    els.modalMeta.textContent = `${detail.sourceType} · ${formatDate(detail.createdAt)}`;
+    renderRedactedText(els.modalOcrText, detail.redactedOcrText || tr("noOcrText"));
+    renderRedactedText(els.modalPromptText, detail.promptUsed || tr("noPromptText"));
+    renderRedactedText(els.modalAnalysisText, detail.analysisResult || tr("noAnalysisText"));
+
+    if (detail.analysisWarning) {
+      els.modalWarningBanner.textContent = detail.analysisWarning;
+      els.modalWarningBanner.classList.remove("hidden");
+    } else {
+      els.modalWarningBanner.classList.add("hidden");
+    }
+
+    if (detail.privacyFindingsCount > 0 || detail.redactionSummary) {
+      els.modalPrivacySummary.textContent = tr("privacyModalSummary", {
+        count: detail.privacyFindingsCount,
+        summary: detail.redactionSummary ? ` (${detail.redactionSummary})` : ""
+      });
+      els.modalPrivacySummary.classList.remove("hidden");
+    } else {
+      els.modalPrivacySummary.classList.add("hidden");
+    }
   }
 
   async function openCaptureModal(captureId) {
@@ -538,31 +700,16 @@
     try {
       const detail = await apiFetch(`/api/v1/captures/${encodeURIComponent(captureId)}`);
       state.activeModalCaptureId = detail.id;
+      state.activeModalDetail = detail;
 
-      els.modalTitle.textContent = detail.title || "Kayıt Detayı";
-      els.modalMeta.textContent = `${detail.sourceType} · ${formatDate(detail.createdAt)}`;
-      els.modalOcrText.textContent = detail.redactedOcrText || "(OCR metni yok)";
-      els.modalPromptText.textContent = detail.promptUsed || "(Prompt belirtilmedi)";
-      els.modalAnalysisText.textContent = detail.analysisResult || "(AI analiz sonucu yok)";
-
-      if (detail.analysisWarning) {
-        els.modalWarningBanner.textContent = detail.analysisWarning;
-        els.modalWarningBanner.classList.remove("hidden");
-      }
-
-      if (detail.privacyFindingsCount > 0 || detail.redactionSummary) {
-        els.modalPrivacySummary.textContent =
-          `PrivacyGuard: ${detail.privacyFindingsCount} hassas veri maskelendi${detail.redactionSummary ? ` (${detail.redactionSummary})` : ""}.`;
-        els.modalPrivacySummary.classList.remove("hidden");
-      }
-
+      populateModalDetail(detail);
       els.captureModalBackdrop.classList.remove("hidden");
 
       if (Array.isArray(detail.images) && detail.images.length > 0) {
         els.modalImageSection.classList.remove("hidden");
         const loadingNote = document.createElement("p");
         loadingNote.className = "muted-text";
-        loadingNote.textContent = "Görsel yükleniyor...";
+        loadingNote.textContent = tr("loadingImage");
         els.modalImageContainer.appendChild(loadingNote);
 
         for (const imgMeta of detail.images) {
@@ -577,12 +724,12 @@
 
             const imgEl = document.createElement("img");
             imgEl.src = blobUrl;
-            imgEl.alt = imgMeta.fileName || "Ekli kayıt görseli";
+            imgEl.alt = imgMeta.fileName || tr("imageAlt");
             els.modalImageContainer.appendChild(imgEl);
           } catch (imgErr) {
             const errNote = document.createElement("p");
             errNote.className = "muted-text";
-            errNote.textContent = `Görsel yüklenemedi: ${imgErr.message}`;
+            errNote.textContent = tr("imageLoadFailed", { error: imgErr.message });
             els.modalImageContainer.appendChild(errNote);
           }
         }
@@ -593,9 +740,25 @@
     }
   }
 
+  async function copyTextWithFeedback(text, btn) {
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      const labelSpan = btn.querySelector("span");
+      if (labelSpan) {
+        labelSpan.textContent = tr("copiedBtn");
+        setTimeout(() => {
+          labelSpan.textContent = tr("copyBtn");
+        }, 1600);
+      }
+    } catch {
+      showAlert(tr("errCopyFailed"), "error");
+    }
+  }
+
   async function deleteActiveModalCapture() {
     if (!state.activeModalCaptureId) return;
-    if (!window.confirm("Bu kaydı kalıcı olarak silmek istiyor musunuz?")) return;
+    if (!window.confirm(tr("confirmDeleteCapture"))) return;
 
     els.modalDeleteBtn.disabled = true;
     try {
@@ -603,7 +766,7 @@
         method: "DELETE"
       });
       closeCaptureModal();
-      showAlert("Kayıt silindi.", "success");
+      showAlert(tr("msgCaptureDeleted"), "success");
       await loadCaptures();
     } catch (err) {
       showAlert(err.message, "error");
@@ -622,7 +785,7 @@
     if (!file) return;
 
     if (file.size > 10 * 1024 * 1024) {
-      showAlert("Görsel boyutu en fazla 10 MB olabilir.", "error");
+      showAlert(tr("errImageTooLarge"), "error");
       els.newCaptureImageFile.value = "";
       return;
     }
@@ -634,10 +797,13 @@
       state.selectedImageBase64 = commaIdx >= 0 ? result.slice(commaIdx + 1) : result;
       state.selectedImageFileName = file.name;
       state.selectedImageContentType = file.type || "image/png";
-      els.newCaptureImageHint.textContent = `Seçildi: ${file.name} (${Math.round(file.size / 1024)} KB)`;
+      els.newCaptureImageHint.textContent = tr("selectedFileHint", {
+        name: file.name,
+        kb: Math.round(file.size / 1024)
+      });
     };
     reader.onerror = () => {
-      showAlert("Görsel dosyası okunamadı.", "error");
+      showAlert(tr("errImageReadFailed"), "error");
     };
     reader.readAsDataURL(file);
   }
@@ -651,7 +817,7 @@
     const promptUsed = els.newCapturePrompt.value.trim();
 
     if (!title) {
-      showAlert("Lütfen kayıt başlığı girin.", "error");
+      showAlert(tr("errTitleRequired"), "error");
       return;
     }
 
@@ -681,17 +847,19 @@
         els.newCaptureWarningBox.classList.add("hidden");
       }
 
-      els.newCapturePrivacyInfo.textContent =
-        `Kayıt ID: ${created.id} · PrivacyGuard maskeleme sayısı: ${created.privacyFindingsCount}`;
+      els.newCapturePrivacyInfo.textContent = tr("captureCreatedPrivacy", {
+        id: created.id,
+        count: created.privacyFindingsCount
+      });
 
       if (created.analysisResult) {
-        els.newCaptureAnalysisText.textContent = created.analysisResult;
+        renderRedactedText(els.newCaptureAnalysisText, created.analysisResult);
         els.newCaptureAnalysisWrap.classList.remove("hidden");
       } else {
         els.newCaptureAnalysisWrap.classList.add("hidden");
       }
 
-      showAlert("Yeni kayıt buluta kaydedildi.", "success");
+      showAlert(tr("msgCaptureCreated"), "success");
     } catch (err) {
       showAlert(err.message, "error");
     } finally {
@@ -719,19 +887,25 @@
     }
   }
 
+  function getDisplayTemplate(tpl) {
+    return window.SCA_I18N.translateBuiltInTemplate(tpl, state.lang);
+  }
+
   function populateTemplateDropdown() {
     const currentVal = els.newCaptureTemplateSelect.value;
     els.newCaptureTemplateSelect.textContent = "";
 
     const defaultOpt = document.createElement("option");
     defaultOpt.value = "";
-    defaultOpt.textContent = "Özel prompt yaz";
+    defaultOpt.textContent = tr("captureTemplateCustomOpt");
     els.newCaptureTemplateSelect.appendChild(defaultOpt);
 
     state.templates.forEach((tpl) => {
+      const display = getDisplayTemplate(tpl);
       const opt = document.createElement("option");
       opt.value = tpl.id;
-      opt.textContent = `${tpl.isGlobal ? "[Global] " : "[Kişisel] "}${tpl.title}`;
+      const prefix = tpl.isGlobal ? `[${tr("badgeGlobal")}] ` : `[${tr("badgePersonal")}] `;
+      opt.textContent = `${prefix}${display.title}`;
       els.newCaptureTemplateSelect.appendChild(opt);
     });
 
@@ -743,6 +917,7 @@
     els.templatesEmpty.classList.toggle("hidden", state.templates.length > 0);
 
     state.templates.forEach((tpl) => {
+      const display = getDisplayTemplate(tpl);
       const card = document.createElement("article");
       card.className = "item-card";
 
@@ -751,18 +926,18 @@
 
       const title = document.createElement("h3");
       title.className = "item-title";
-      title.textContent = tpl.title;
+      title.textContent = display.title;
 
       const badge = document.createElement("span");
-      badge.className = tpl.isGlobal ? "badge accent" : "badge success";
-      badge.textContent = tpl.isGlobal ? "Global" : "Kişisel";
+      badge.className = tpl.isGlobal ? "badge badge-global" : "badge badge-personal";
+      badge.textContent = tpl.isGlobal ? tr("badgeGlobal") : tr("badgePersonal");
 
       head.appendChild(title);
       head.appendChild(badge);
 
       const body = document.createElement("p");
       body.className = "item-preview";
-      body.textContent = tpl.promptText;
+      body.textContent = display.promptText;
 
       const footer = document.createElement("div");
       footer.className = "row-between";
@@ -770,9 +945,12 @@
       const useBtn = document.createElement("button");
       useBtn.type = "button";
       useBtn.className = "btn btn-secondary btn-sm";
-      useBtn.textContent = "Yeni Kayıtta Kullan";
+      useBtn.appendChild(createSvgIcon(["M5 12h14", "M13 5l7 7-7 7"]));
+      const useText = document.createElement("span");
+      useText.textContent = tr("useInNewCapture");
+      useBtn.appendChild(useText);
       useBtn.addEventListener("click", () => {
-        els.newCapturePrompt.value = tpl.promptText;
+        els.newCapturePrompt.value = display.promptText;
         switchView("new-capture");
       });
       footer.appendChild(useBtn);
@@ -781,7 +959,15 @@
         const delBtn = document.createElement("button");
         delBtn.type = "button";
         delBtn.className = "btn btn-danger btn-sm";
-        delBtn.textContent = "Sil";
+        delBtn.appendChild(createSvgIcon([
+          "M3 6h18",
+          "M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6",
+          "M10 11v6",
+          "M14 11v6"
+        ]));
+        const delText = document.createElement("span");
+        delText.textContent = tr("deleteBtn");
+        delBtn.appendChild(delText);
         delBtn.addEventListener("click", () => deletePersonalTemplate(tpl.id));
         footer.appendChild(delBtn);
       }
@@ -799,7 +985,7 @@
     const title = els.personalTemplateTitle.value.trim();
     const promptText = els.personalTemplateText.value.trim();
     if (!title || !promptText) {
-      showAlert("Şablon başlığı ve prompt metni zorunludur.", "error");
+      showAlert(tr("errTemplateFieldsRequired"), "error");
       return;
     }
 
@@ -810,7 +996,7 @@
         json: { title, promptText }
       });
       els.personalTemplateForm.reset();
-      showAlert("Kişisel şablon eklendi.", "success");
+      showAlert(tr("msgPersonalTemplateAdded"), "success");
       await loadTemplates();
     } catch (err) {
       showAlert(err.message, "error");
@@ -820,10 +1006,10 @@
   }
 
   async function deletePersonalTemplate(id) {
-    if (!window.confirm("Bu kişisel şablon silinsin mi?")) return;
+    if (!window.confirm(tr("confirmDeletePersonalTemplate"))) return;
     try {
       await apiFetch(`/api/v1/prompt-templates/${encodeURIComponent(id)}`, { method: "DELETE" });
-      showAlert("Kişisel şablon silindi.", "success");
+      showAlert(tr("msgPersonalTemplateDeleted"), "success");
       await loadTemplates();
     } catch (err) {
       showAlert(err.message, "error");
@@ -843,7 +1029,8 @@
       els.statGlobalTemplates.textContent = String(stats.totalGlobalTemplates);
       els.statPersonalTemplates.textContent = String(stats.totalPersonalTemplates);
 
-      renderAdminTemplates((globals && Array.isArray(globals.items)) ? globals.items : []);
+      state.adminTemplates = (globals && Array.isArray(globals.items)) ? globals.items : [];
+      renderAdminTemplates(state.adminTemplates);
     } catch (err) {
       showAlert(err.message, "error");
     }
@@ -854,16 +1041,27 @@
     els.adminTemplatesEmpty.classList.toggle("hidden", items.length > 0);
 
     items.forEach((tpl) => {
+      const display = getDisplayTemplate(tpl);
       const card = document.createElement("article");
       card.className = "item-card";
 
+      const head = document.createElement("div");
+      head.className = "row-between";
+
       const title = document.createElement("h4");
       title.className = "item-title";
-      title.textContent = tpl.title;
+      title.textContent = display.title;
+
+      const badge = document.createElement("span");
+      badge.className = "badge badge-global";
+      badge.textContent = tr("badgeGlobal");
+
+      head.appendChild(title);
+      head.appendChild(badge);
 
       const body = document.createElement("p");
       body.className = "item-preview";
-      body.textContent = tpl.promptText;
+      body.textContent = display.promptText;
 
       const footer = document.createElement("div");
       footer.className = "row-between";
@@ -875,13 +1073,21 @@
       const delBtn = document.createElement("button");
       delBtn.type = "button";
       delBtn.className = "btn btn-danger btn-sm";
-      delBtn.textContent = "Global Şablonu Sil";
+      delBtn.appendChild(createSvgIcon([
+        "M3 6h18",
+        "M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6",
+        "M10 11v6",
+        "M14 11v6"
+      ]));
+      const delText = document.createElement("span");
+      delText.textContent = tr("deleteGlobalTemplateBtn");
+      delBtn.appendChild(delText);
       delBtn.addEventListener("click", () => deleteGlobalTemplate(tpl.id));
 
       footer.appendChild(dateEl);
       footer.appendChild(delBtn);
 
-      card.appendChild(title);
+      card.appendChild(head);
       card.appendChild(body);
       card.appendChild(footer);
       els.adminTemplatesList.appendChild(card);
@@ -894,7 +1100,7 @@
     const title = els.globalTemplateTitle.value.trim();
     const promptText = els.globalTemplateText.value.trim();
     if (!title || !promptText) {
-      showAlert("Global şablon başlığı ve prompt metni zorunludur.", "error");
+      showAlert(tr("errGlobalTemplateFieldsRequired"), "error");
       return;
     }
 
@@ -905,7 +1111,7 @@
         json: { title, promptText }
       });
       els.globalTemplateForm.reset();
-      showAlert("Global şablon eklendi.", "success");
+      showAlert(tr("msgGlobalTemplateAdded"), "success");
       await loadAdminPanel();
       await loadTemplates(true);
     } catch (err) {
@@ -916,10 +1122,10 @@
   }
 
   async function deleteGlobalTemplate(id) {
-    if (!window.confirm("Bu global şablon tüm kullanıcılardan kaldırılsın mı?")) return;
+    if (!window.confirm(tr("confirmDeleteGlobalTemplate"))) return;
     try {
       await apiFetch(`/api/v1/admin/prompt-templates/${encodeURIComponent(id)}`, { method: "DELETE" });
-      showAlert("Global şablon silindi.", "success");
+      showAlert(tr("msgGlobalTemplateDeleted"), "success");
       await loadAdminPanel();
       await loadTemplates(true);
     } catch (err) {
@@ -928,6 +1134,10 @@
   }
 
   function bindEvents() {
+    els.langToggleBtn.addEventListener("click", () => {
+      applyLanguage(state.lang === "tr" ? "en" : "tr");
+    });
+
     els.themeToggleBtn.addEventListener("click", () => {
       const current = document.documentElement.getAttribute("data-theme") || "dark";
       applyTheme(current === "dark" ? "light" : "dark");
@@ -992,7 +1202,7 @@
     els.newCaptureTemplateSelect.addEventListener("change", () => {
       const selected = state.templates.find((t) => t.id === els.newCaptureTemplateSelect.value);
       if (selected) {
-        els.newCapturePrompt.value = selected.promptText;
+        els.newCapturePrompt.value = getDisplayTemplate(selected).promptText;
       }
     });
     els.newCaptureImageFile.addEventListener("change", handleImageFileChange);
@@ -1008,6 +1218,16 @@
     els.modalCloseBtn.addEventListener("click", closeCaptureModal);
     els.modalDoneBtn.addEventListener("click", closeCaptureModal);
     els.modalDeleteBtn.addEventListener("click", deleteActiveModalCapture);
+    els.modalCopyOcrBtn.addEventListener("click", () => {
+      if (state.activeModalDetail && state.activeModalDetail.redactedOcrText) {
+        copyTextWithFeedback(state.activeModalDetail.redactedOcrText, els.modalCopyOcrBtn);
+      }
+    });
+    els.modalCopyAnalysisBtn.addEventListener("click", () => {
+      if (state.activeModalDetail && state.activeModalDetail.analysisResult) {
+        copyTextWithFeedback(state.activeModalDetail.analysisResult, els.modalCopyAnalysisBtn);
+      }
+    });
     els.captureModalBackdrop.addEventListener("click", (e) => {
       if (e.target === els.captureModalBackdrop) closeCaptureModal();
     });
@@ -1020,8 +1240,10 @@
 
   async function bootstrap() {
     initTheme();
+    applyLanguage(state.lang);
     syncApiUrlInputs();
     bindEvents();
+    probeApiHealthSilently();
 
     if (state.token) {
       try {

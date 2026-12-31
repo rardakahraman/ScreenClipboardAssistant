@@ -42,11 +42,11 @@ public sealed class PrivacyGuardServiceTests
     [InlineData("TR200000000000000000000001")]
     public void MaskText_ValidTurkishIban_MasksWithIbanPlaceholder(string validIban)
     {
-        var input = $"Send transfer to {validIban}.";
+        var input = $"Send transfer to {validIban} for cloud hosting renewal.";
 
         var masked = _sut.MaskText(input, out var result);
 
-        Assert.Equal("Send transfer to [REDACTED: IBAN].", masked);
+        Assert.Equal("Send transfer to [REDACTED: IBAN] for cloud hosting renewal.", masked);
         Assert.Equal(1, result.TotalCount);
         Assert.Equal(1, result.CategoryCounts[PrivacyCategory.Iban]);
     }
@@ -93,13 +93,14 @@ public sealed class PrivacyGuardServiceTests
     [Theory]
     [InlineData("user.name+tag@example.com")]
     [InlineData("support@screenclipboard.test")]
+    [InlineData("ops@example.org")]
     public void MaskText_Email_MasksWithEmailPlaceholder(string email)
     {
-        var input = $"Contact: {email}";
+        var input = $"Contact: {email}.";
 
         var masked = _sut.MaskText(input, out var result);
 
-        Assert.Equal("Contact: [REDACTED: EMAIL]", masked);
+        Assert.Equal("Contact: [REDACTED: EMAIL].", masked);
         Assert.Equal(1, result.CategoryCounts[PrivacyCategory.Email]);
     }
 

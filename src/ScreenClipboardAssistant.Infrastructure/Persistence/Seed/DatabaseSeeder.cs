@@ -18,19 +18,22 @@ public sealed class DatabaseSeeder
     private const string AdminRole = "Admin";
     private const string UserRole = "User";
 
-    private static readonly (string Title, string PromptText)[] DefaultGlobalTemplates =
+    private static readonly (string LegacyEnglishTitle, string Title, string PromptText)[] DefaultGlobalTemplates =
     [
         (
             "Summarize & Extract Key Points",
-            "Summarize the captured content concisely into bullet points, highlighting key decisions, action items, and deadlines."
+            "Özetle ve Ana Noktaları Çıkar",
+            "Yakalanan içeriği temel kararlar, aksiyon maddeleri ve teslim tarihlerini öne çıkararak kısa maddeler hâlinde özetle."
         ),
         (
             "Extract Structured Table",
-            "Analyze the captured text or image and extract any tabular data into a clean Markdown table with clear column headers."
+            "Yapılandırılmış Tablo Çıkar",
+            "Yakalanan metin veya görseli analiz et ve tablo verilerini net sütun başlıklarıyla temiz bir Markdown tablosuna dönüştür."
         ),
         (
             "Explain Error or Code Snippet",
-            "Identify the error message or code snippet in the capture, explain the root cause clearly, and suggest a practical fix."
+            "Hata veya Kod Parçacığını Açıkla",
+            "Yakalamadaki hata mesajını veya kod parçacığını belirle, kök nedenini açıkça anlat ve uygulanabilir bir çözüm öner."
         )
     ];
 
@@ -156,34 +159,46 @@ public sealed class DatabaseSeeder
         AppDbContext dbContext,
         CancellationToken cancellationToken)
     {
-        var existingTitles = await dbContext.PromptTemplates
-            .AsNoTracking()
+        var existingGlobals = await dbContext.PromptTemplates
             .Where(p => p.UserId == null)
-            .Select(p => p.Title)
             .ToListAsync(cancellationToken);
 
-        var existingTitleSet = new HashSet<string>(existingTitles, StringComparer.OrdinalIgnoreCase);
-        var addedAny = false;
+        var updatedOrAdded = false;
         var baseTime = DateTimeOffset.UtcNow;
 
         for (var i = 0; i < DefaultGlobalTemplates.Length; i++)
         {
-            var (title, promptText) = DefaultGlobalTemplates[i];
-            if (existingTitleSet.Contains(title))
+            var (legacyEnglishTitle, title, promptText) = DefaultGlobalTemplates[i];
+
+            var alreadyTurkish = existingGlobals.FirstOrDefault(
+                p => string.Equals(p.Title, title, StringComparison.OrdinalIgnoreCase));
+            if (alreadyTurkish is not null)
                 continue;
 
-            dbContext.PromptTemplates.Add(new PromptTemplate
+            var legacyMatch = existingGlobals.FirstOrDefault(
+                p => string.Equals(p.Title, legacyEnglishTitle, StringComparison.OrdinalIgnoreCase));
+            if (legacyMatch is not null)
+            {
+                legacyMatch.Title = title;
+                legacyMatch.PromptText = promptText;
+                updatedOrAdded = true;
+                continue;
+            }
+
+            var created = new PromptTemplate
             {
                 Id = Guid.NewGuid(),
                 UserId = null,
                 Title = title,
                 PromptText = promptText,
                 CreatedAt = baseTime.AddMinutes(-DefaultGlobalTemplates.Length + i)
-            });
-            addedAny = true;
+            };
+            dbContext.PromptTemplates.Add(created);
+            existingGlobals.Add(created);
+            updatedOrAdded = true;
         }
 
-        if (addedAny)
+        if (updatedOrAdded)
         {
             await dbContext.SaveChangesAsync(cancellationToken);
         }
@@ -197,7 +212,30 @@ public sealed class DatabaseSeeder
         CancellationToken cancellationToken)
     {
         if (await dbContext.CaptureRecords.AnyAsync(cancellationToken))
+        {
+            // One-time idempotent fix for previously seeded Vendor Payment Summary if IBAN/email remained unmasked.
+            var vendorRecords = await dbContext.CaptureRecords
+                .Where(c => c.Title == "Vendor Payment Summary" && c.RedactedOcrText != null)
+                .ToListAsync(cancellationToken);
+
+            var fixedAny = false;
+            foreach (var record in vendorRecords)
+            {
+                var sanitized = privacyGuard.MaskText(record.RedactedOcrText!, out var scanResult);
+                if (scanResult.HasFindings && !string.Equals(sanitized, record.RedactedOcrText, StringComparison.Ordinal))
+                {
+                    record.RedactedOcrText = sanitized;
+                    fixedAny = true;
+                }
+            }
+
+            if (fixedAny)
+            {
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
+
             return;
+        }
 
         if (string.IsNullOrWhiteSpace(ownerUserId))
         {

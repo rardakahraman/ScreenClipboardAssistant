@@ -93,6 +93,49 @@ public sealed class ApiIntegrationTests
     }
 
     [Fact]
+    public async Task DatabaseSeeder_MigratesLegacyEnglishTemplatesAndRedactsUnmaskedVendorSampleIdempotently()
+    {
+        await using var factory = new TestApiFactory();
+        using var client = factory.CreateClient();
+
+        // Simulate legacy production DB state (old English template titles + unmasked Vendor Payment Summary)
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ScreenClipboardAssistant.Infrastructure.Persistence.AppDbContext>();
+            var globals = db.PromptTemplates.Where(p => p.UserId == null).ToList();
+            Assert.Equal(3, globals.Count);
+
+            globals[0].Title = "Summarize & Extract Key Points";
+            globals[1].Title = "Extract Structured Table";
+            globals[2].Title = "Explain Error or Code Snippet";
+
+            var vendor = db.CaptureRecords.First(c => c.Title == "Vendor Payment Summary");
+            vendor.RedactedOcrText = "Transfer reference TR330006100519786457841326 for cloud hosting renewal — contact ops@example.org.";
+            await db.SaveChangesAsync();
+
+            await DatabaseSeeder.SeedAsync(scope.ServiceProvider);
+        }
+
+        // Verify no duplicates were created, titles are Turkish, and Vendor Payment Summary is masked
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ScreenClipboardAssistant.Infrastructure.Persistence.AppDbContext>();
+            var globals = db.PromptTemplates.Where(p => p.UserId == null).Select(p => p.Title).ToList();
+            Assert.Equal(3, globals.Count);
+            Assert.Contains("Özetle ve Ana Noktaları Çıkar", globals);
+            Assert.Contains("Yapılandırılmış Tablo Çıkar", globals);
+            Assert.Contains("Hata veya Kod Parçacığını Açıkla", globals);
+
+            var vendor = db.CaptureRecords.First(c => c.Title == "Vendor Payment Summary");
+            Assert.NotNull(vendor.RedactedOcrText);
+            Assert.DoesNotContain("TR330006100519786457841326", vendor.RedactedOcrText);
+            Assert.DoesNotContain("ops@example.org", vendor.RedactedOcrText);
+            Assert.Contains("[REDACTED: IBAN]", vendor.RedactedOcrText);
+            Assert.Contains("[REDACTED: EMAIL]", vendor.RedactedOcrText);
+        }
+    }
+
+    [Fact]
     public async Task AuthEndpoints_RegisterLoginMeLogout_EnforceRolesConflictsAndCredentials()
     {
         await using var factory = new TestApiFactory();
