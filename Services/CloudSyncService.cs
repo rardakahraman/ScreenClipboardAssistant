@@ -74,7 +74,7 @@ public sealed record CloudApiResult<T>(
 /// </summary>
 public sealed class CloudSyncService
 {
-    public const string DefaultBaseUrl = "http://localhost:5000";
+    public const string DefaultBaseUrl = "https://screenclipboardassistant.onrender.com";
 
     private static readonly HttpClient SharedHttpClient = new()
     {

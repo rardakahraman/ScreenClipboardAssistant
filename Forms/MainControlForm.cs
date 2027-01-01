@@ -13,10 +13,13 @@ public sealed class MainControlForm : Form
 {
     private const string ControlPanelTabId = "control-panel";
     private const int MaxDynamicTabs = 8;
+    private const string LiveWebClientUrl = "https://screenclipboardassistant.vercel.app";
 
     private readonly SettingsStore _settingsStore = new();
     private readonly HistoryRepository _historyRepository = new();
     private readonly GeminiService _geminiService = new();
+    private readonly CloudSyncService _cloudSyncService;
+    private readonly CancellationTokenSource _dashboardCloudCts = new();
     private readonly ClipboardWatcherService _clipboardWatcher = new();
     private readonly NotifyIcon _trayIcon;
     private readonly AppCommand? _startupCommand;
@@ -31,6 +34,50 @@ public sealed class MainControlForm : Form
     private ToolStripMenuItem? _trayFloatingToggleItem;
     private bool _allowShow;
     private bool _isExiting;
+
+    private enum DashboardSection
+    {
+        Overview = 0,
+        Templates = 1,
+        Voice = 2,
+        CloudWeb = 3
+    }
+
+    // Sidebar + Workspace Dashboard Host
+    private DashboardSection _activeDashboardSection = DashboardSection.Overview;
+    private readonly Panel _dashboardRoot = new();
+    private readonly Panel _sidebarPanel = new();
+    private readonly SidebarNavButton _navOverviewBtn = new(SidebarNavIconKind.Overview);
+    private readonly SidebarNavButton _navTemplatesBtn = new(SidebarNavIconKind.Templates);
+    private readonly SidebarNavButton _navVoiceBtn = new(SidebarNavIconKind.Voice);
+    private readonly SidebarNavButton _navCloudBtn = new(SidebarNavIconKind.CloudWeb);
+    private readonly Label _sidebarSummaryTitleLabel = new();
+    private readonly Label _sidebarTemplatesCountKey = new();
+    private readonly Label _sidebarTemplatesCountVal = new();
+    private readonly Label _sidebarHistoryCountKey = new();
+    private readonly Label _sidebarHistoryCountVal = new();
+    private readonly Label _sidebarModeKey = new();
+    private readonly Label _sidebarModeVal = new();
+    private readonly Label _sidebarCloudKey = new();
+    private readonly Label _sidebarCloudVal = new();
+    private readonly Label _viewTitleLabel = new();
+    private readonly Label _viewSubtitleLabel = new();
+    private TableLayoutPanel? _overviewViewPanel;
+    private TableLayoutPanel? _templatesViewPanel;
+    private TableLayoutPanel? _voiceViewPanel;
+    private TableLayoutPanel? _cloudViewPanel;
+
+    // Cloud & Web Section Controls
+    private readonly Label _cloudWebCardTitle = new();
+    private readonly Label _cloudWebCardDesc = new();
+    private readonly RoundedButton _openWebClientBtn = new();
+    private readonly Label _cloudSyncCardTitle = new();
+    private readonly PillBadge _cloudSyncStatusBadge = new();
+    private readonly Label _cloudSyncServerLabel = new();
+    private readonly Label _cloudSyncAccountLabel = new();
+    private readonly RoundedButton _cloudPushLatestBtn = new();
+    private readonly RoundedButton _cloudManageSettingsBtn = new();
+    private readonly FlowLayoutPanel _voiceExamplesFlow = new();
 
     // Header
     private readonly Label _headerTitleLabel = new();
@@ -118,10 +165,11 @@ public sealed class MainControlForm : Form
         DoubleBuffered = true;
 
         _startupCommand = startupCommand;
+        _cloudSyncService = new CloudSyncService(_settingsStore);
         _allowShow = startupCommand is null || startupCommand.Action == "show";
 
-        Size = new Size(1100, 880);
-        MinimumSize = new Size(760, 520);
+        Size = new Size(1180, 820);
+        MinimumSize = new Size(1000, 680);
         StartPosition = FormStartPosition.CenterScreen;
         Icon = AppIconGenerator.GetAppIcon();
         Font = UiTheme.BodyMd;
@@ -525,7 +573,7 @@ public sealed class MainControlForm : Form
             previous?.OnTabDeactivated();
 
             var showControlPanel = tabId == ControlPanelTabId;
-            _mainScrollPanel.Visible = showControlPanel;
+            _dashboardRoot.Visible = showControlPanel;
 
             ResultPreviewControl? nextActive = null;
             foreach (var tab in _openTabs)
@@ -541,7 +589,7 @@ public sealed class MainControlForm : Form
 
             if (showControlPanel)
             {
-                _mainScrollPanel.BringToFront();
+                _dashboardRoot.BringToFront();
                 UpdateResponsiveWrapWidths();
             }
             else
@@ -625,6 +673,8 @@ public sealed class MainControlForm : Form
             historyRepository: _historyRepository);
 
         dialog.ShowDialog(Visible ? this : null);
+        RefreshCloudPanelState();
+        UpdateSidebarSummary();
     }
 
     private void InitializeFloatingWidget()
@@ -696,7 +746,6 @@ public sealed class MainControlForm : Form
         }
 
         _floatingToggleBtn.Text = show ? LocalizationService.T("HideWidgetShort") : LocalizationService.T("ShowWidgetShort");
-        _floatingToggleBtn.SizeToContent(116, 22);
         _floatingToggleBtn.Invalidate();
 
         if (_trayFloatingToggleItem is not null)
@@ -755,65 +804,126 @@ public sealed class MainControlForm : Form
         _tabStrip.TabCloseRequested += id => CloseTab(id, trimMemory: true);
         _tabStrip.NewTabButtonClicked += ShowNewTabQuickMenu;
 
-        // 1. Pinned Top Brand Header (shared across all tabs — never duplicated)
-        var headerHost = UiTheme.MarkSurface(new Panel
-        {
-            Dock = DockStyle.Top,
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            Padding = new Padding(24, 10, 24, 0)
-        });
-        headerHost.Controls.Add(BuildWindowHeader());
-
-        // 2. Tab Content Host (holds Kontrol Paneli scroll panel + open ResultPreviewControl tabs)
+        // 1. Tab Content Host (holds 2-column Kontrol Paneli dashboard + open ResultPreviewControl tabs)
         UiTheme.MarkSurface(_tabContentHost);
         _tabContentHost.Dock = DockStyle.Fill;
 
-        // 3. Smooth Scrollable Main Body Panel (AutoScroll = true with DarkMode_Explorer scrollbars)
+        // 2. Dashboard Root (Left Fixed 240px Sidebar + 1px Vertical Divider + Right Workspace)
+        UiTheme.MarkSurface(_dashboardRoot);
+        _dashboardRoot.Dock = DockStyle.Fill;
+
+        var sidebar = BuildSidebarPanel();
+        var sidebarDivider = new Panel
+        {
+            Dock = DockStyle.Left,
+            Width = 1,
+            Tag = "THEME_DIVIDER",
+            BackColor = UiTheme.Border
+        };
+
+        var workspacePanel = UiTheme.MarkSurface(new Panel
+        {
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0),
+            Padding = new Padding(0)
+        });
+        CursorTrailManager.EnableDoubleBuffering(workspacePanel);
+
+        var workspaceTopBar = BuildWorkspaceTopBar();
+
+        // 3. Smooth Scrollable Workspace Body (DoubleBuffered + visible dot-grid & radial edge glow)
         _mainScrollPanel.Dock = DockStyle.Fill;
         _mainScrollPanel.AutoScroll = true;
-        _mainScrollPanel.Padding = new Padding(24, 12, 24, 16);
+        _mainScrollPanel.Padding = new Padding(24, 18, 24, 20);
         CursorTrailManager.EnableDoubleBuffering(_mainScrollPanel);
         UiTheme.ApplyScrollbarTheme(_mainScrollPanel);
 
-        _scrollContentRoot = new TableLayoutPanel
+        _historyCard = BuildHistoryCard();
+
+        // Section 1: Overview (Quick Launch + 2x2 Analysis Modes + Recent History)
+        _overviewViewPanel = new TableLayoutPanel
         {
             Dock = DockStyle.Top,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             BackColor = Color.Transparent,
             ColumnCount = 1,
-            RowCount = 5,
+            RowCount = 3,
             Margin = new Padding(0),
             Padding = new Padding(0)
         };
-        CursorTrailManager.EnableDoubleBuffering(_scrollContentRoot);
-        _scrollContentRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        _scrollContentRoot.RowStyles.Add(new RowStyle(SizeType.AutoSize)); // 0: Quick Launch
-        _scrollContentRoot.RowStyles.Add(new RowStyle(SizeType.AutoSize)); // 1: 2x2 Default Modes
-        _scrollContentRoot.RowStyles.Add(new RowStyle(SizeType.AutoSize)); // 2: Custom Prompt Templates
-        _scrollContentRoot.RowStyles.Add(new RowStyle(SizeType.AutoSize)); // 3: Voice Commands & Smart File Finder
-        _scrollContentRoot.RowStyles.Add(new RowStyle(SizeType.AutoSize)); // 4: Recent History
+        CursorTrailManager.EnableDoubleBuffering(_overviewViewPanel);
+        _overviewViewPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        _overviewViewPanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        _overviewViewPanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        _overviewViewPanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        _overviewViewPanel.Controls.Add(BuildQuickActionsCard(), 0, 0);
+        _overviewViewPanel.Controls.Add(BuildModesSection(), 0, 1);
+        _overviewViewPanel.Controls.Add(_historyCard, 0, 2);
+        _scrollContentRoot = _overviewViewPanel;
 
-        _historyCard = BuildHistoryCard();
+        // Section 2: Prompt Templates
+        _templatesViewPanel = new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            BackColor = Color.Transparent,
+            ColumnCount = 1,
+            RowCount = 1,
+            Visible = false,
+            Margin = new Padding(0),
+            Padding = new Padding(0)
+        };
+        CursorTrailManager.EnableDoubleBuffering(_templatesViewPanel);
+        _templatesViewPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        _templatesViewPanel.Controls.Add(BuildCustomTemplatesBar(), 0, 0);
 
-        _scrollContentRoot.Controls.Add(BuildQuickActionsCard(), 0, 0);
-        _scrollContentRoot.Controls.Add(BuildModesSection(), 0, 1);
-        _scrollContentRoot.Controls.Add(BuildCustomTemplatesBar(), 0, 2);
-        _scrollContentRoot.Controls.Add(BuildVoiceCommandsCard(), 0, 3);
-        _scrollContentRoot.Controls.Add(_historyCard, 0, 4);
+        // Section 3: Voice Commands
+        _voiceViewPanel = new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            BackColor = Color.Transparent,
+            ColumnCount = 1,
+            RowCount = 1,
+            Visible = false,
+            Margin = new Padding(0),
+            Padding = new Padding(0)
+        };
+        CursorTrailManager.EnableDoubleBuffering(_voiceViewPanel);
+        _voiceViewPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        _voiceViewPanel.Controls.Add(BuildVoiceCommandsCard(), 0, 0);
 
-        _mainScrollPanel.Controls.Add(_scrollContentRoot);
-        _tabContentHost.Controls.Add(_mainScrollPanel);
+        // Section 4: Cloud & Web
+        _cloudViewPanel = BuildCloudWebSection();
+
+        _mainScrollPanel.Controls.Add(_cloudViewPanel);
+        _mainScrollPanel.Controls.Add(_voiceViewPanel);
+        _mainScrollPanel.Controls.Add(_templatesViewPanel);
+        _mainScrollPanel.Controls.Add(_overviewViewPanel);
+
+        // Dock order in workspacePanel: Fill first, then Top
+        workspacePanel.Controls.Add(_mainScrollPanel);
+        workspacePanel.Controls.Add(workspaceTopBar);
+
+        // Dock order in _dashboardRoot: Fill first, then inner Left divider, then outer Left sidebar
+        _dashboardRoot.Controls.Add(workspacePanel);
+        _dashboardRoot.Controls.Add(sidebarDivider);
+        _dashboardRoot.Controls.Add(sidebar);
+
+        _tabContentHost.Controls.Add(_dashboardRoot);
 
         // Silent in-window toast bar (docked at bottom of window, hidden when idle)
         BuildSilentToastBar();
 
-        // WinForms Dock order: Fill first, then Bottom (toast), then inner Top (header), then outer Top (tab strip)
+        // WinForms Dock order: Fill first, then Bottom (toast), then Top (tab strip)
         Controls.Add(_tabContentHost);
         Controls.Add(_silentToastBar);
-        Controls.Add(headerHost);
         Controls.Add(_tabStrip);
+
+        SelectDashboardSection(DashboardSection.Overview);
     }
 
     private void BuildSilentToastBar()
@@ -935,11 +1045,17 @@ public sealed class MainControlForm : Form
 
     private void UpdateResponsiveWrapWidths()
     {
-        var viewportW = Math.Max(680, _mainScrollPanel.ClientSize.Width - 52);
+        var viewportW = Math.Max(520, _mainScrollPanel.ClientSize.Width - 52);
+        var cardContentW = Math.Max(320, viewportW - 36);
         var activeTemplateW = _activeTemplateRow.Visible ? Math.Min(300, _activeTemplateRow.PreferredSize.Width + 16) : 0;
         var quickAvail = Math.Max(260, viewportW - 44 - activeTemplateW);
         _quickSubLabel.MaximumSize = new Size(quickAvail, 0);
-        _voiceCardSubLabel.MaximumSize = new Size(Math.Max(260, viewportW - 44), 0);
+        _voiceCardSubLabel.MaximumSize = new Size(cardContentW, 0);
+        _cloudWebCardDesc.MaximumSize = new Size(cardContentW, 0);
+        _cloudSyncServerLabel.MaximumSize = new Size(cardContentW, 0);
+        _cloudSyncAccountLabel.MaximumSize = new Size(cardContentW, 0);
+        _voiceExamplesFlow.MaximumSize = new Size(cardContentW, 0);
+        _templatesFlow.MaximumSize = new Size(cardContentW, 0);
 
         var cardInnerW = Math.Max(220, (viewportW - 16) / 2 - 32);
         foreach (var entry in _modeCards.Values)
@@ -948,14 +1064,13 @@ public sealed class MainControlForm : Form
             entry.Footer.MaximumSize = new Size(cardInnerW, 0);
         }
 
-        // Keep History card at least 260px on small/snapped windows (smoothly scrollable via mainScrollPanel),
-        // while expanding cleanly to fill remaining height on large/maximized screens.
-        if (_historyCard is not null && _scrollContentRoot is not null && !IsDisposed)
+        // Keep History card comfortably sized on Overview without horizontal overflow
+        if (_historyCard is not null && _overviewViewPanel is not null && _activeDashboardSection == DashboardSection.Overview && !IsDisposed)
         {
             var topCardsH = 0;
-            for (var i = 0; i < 4 && i < _scrollContentRoot.Controls.Count; i++)
+            for (var i = 0; i < 2 && i < _overviewViewPanel.Controls.Count; i++)
             {
-                var c = _scrollContentRoot.Controls[i];
+                var c = _overviewViewPanel.Controls[i];
                 topCardsH += c.Height + c.Margin.Vertical;
             }
 
@@ -963,8 +1078,8 @@ public sealed class MainControlForm : Form
             var footerH = _historyFooterBar is { IsDisposed: false }
                 ? Math.Max((int)Math.Ceiling(48 * dpiScale), _historyFooterBar.PreferredSize.Height + _historyFooterBar.Margin.Vertical)
                 : (int)Math.Ceiling(52 * dpiScale);
-            var minHistoryH = Math.Max((int)Math.Ceiling(345 * dpiScale), (int)Math.Ceiling(260 * dpiScale) + footerH);
-            var availableForHistory = _mainScrollPanel.ClientSize.Height - topCardsH - _mainScrollPanel.Padding.Vertical - 4;
+            var minHistoryH = Math.Max((int)Math.Ceiling(300 * dpiScale), (int)Math.Ceiling(240 * dpiScale) + footerH);
+            var availableForHistory = _mainScrollPanel.ClientSize.Height - topCardsH - _mainScrollPanel.Padding.Vertical - 8;
             var targetHistoryH = Math.Max(minHistoryH, availableForHistory);
             if (Math.Abs(_historyCard.Height - targetHistoryH) > 4)
             {
@@ -973,76 +1088,248 @@ public sealed class MainControlForm : Form
         }
     }
 
-    private Control BuildWindowHeader()
+    private Control BuildSidebarPanel()
     {
-        var wrapper = UiTheme.MarkSurface(new TableLayoutPanel
+        UiTheme.MarkSidebar(_sidebarPanel);
+        _sidebarPanel.Dock = DockStyle.Left;
+        _sidebarPanel.Width = 240;
+        _sidebarPanel.Padding = new Padding(14, 16, 14, 14);
+        CursorTrailManager.EnableDoubleBuffering(_sidebarPanel);
+
+        // Top: Brand logo + app title + Win11 status pill + active model
+        var brandBox = UiTheme.MarkSidebar(new TableLayoutPanel
         {
             Dock = DockStyle.Top,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 1,
-            RowCount = 2,
-            Margin = new Padding(0)
+            RowCount = 3,
+            Margin = new Padding(0),
+            Padding = new Padding(0, 0, 0, 14)
         });
-        wrapper.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        wrapper.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        wrapper.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        brandBox.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
 
-        // 3-Column DPI-Safe Header (Col0: 58px fixed logo, Col1: 100% title+badge, Col2: AutoSize controls)
+        var logoRow = UiTheme.MarkSidebar(new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 2,
+            RowCount = 1,
+            Margin = new Padding(0, 0, 0, 8)
+        });
+        logoRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 42f));
+        logoRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+
+        var logo = UiTheme.CreateAppLogoTile(34);
+        logo.Anchor = AnchorStyles.Left;
+        logo.Margin = new Padding(0);
+
+        _headerTitleLabel.Font = UiTheme.TitleMd;
+        _headerTitleLabel.AutoSize = true;
+        _headerTitleLabel.MaximumSize = new Size(166, 0);
+        _headerTitleLabel.Anchor = AnchorStyles.Left;
+        _headerTitleLabel.UseMnemonic = false;
+        _headerTitleLabel.Margin = new Padding(2, 0, 0, 0);
+
+        logoRow.Controls.Add(logo, 0, 0);
+        logoRow.Controls.Add(_headerTitleLabel, 1, 0);
+
+        _headerMenuBadge.ShowDot = true;
+        _headerMenuBadge.Margin = new Padding(0, 0, 0, 6);
+
+        _headerSubtitleLabel.Font = UiTheme.MonoSm;
+        _headerSubtitleLabel.AutoSize = true;
+        _headerSubtitleLabel.MaximumSize = new Size(208, 0);
+        _headerSubtitleLabel.Margin = new Padding(0, 0, 0, 2);
+        UiTheme.MarkSecondary(_headerSubtitleLabel);
+
+        brandBox.Controls.Add(logoRow, 0, 0);
+        brandBox.Controls.Add(_headerMenuBadge, 0, 1);
+        brandBox.Controls.Add(_headerSubtitleLabel, 0, 2);
+
+        var topDivider = UiTheme.CreateHorizontalDivider();
+        topDivider.Margin = new Padding(0, 0, 0, 12);
+
+        // Middle: Vertical navigation buttons (Overview / Prompt Templates / Voice Commands)
+        var navStack = UiTheme.MarkSidebar(new Panel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Padding = new Padding(0, 12, 0, 12)
+        });
+
+        _navOverviewBtn.Dock = DockStyle.Top;
+        _navOverviewBtn.Click += (_, _) => SelectDashboardSection(DashboardSection.Overview);
+
+        _navTemplatesBtn.Dock = DockStyle.Top;
+        _navTemplatesBtn.Click += (_, _) => SelectDashboardSection(DashboardSection.Templates);
+
+        _navVoiceBtn.Dock = DockStyle.Top;
+        _navVoiceBtn.Click += (_, _) => SelectDashboardSection(DashboardSection.Voice);
+
+        _navCloudBtn.Dock = DockStyle.Top;
+        _navCloudBtn.Click += (_, _) => SelectDashboardSection(DashboardSection.CloudWeb);
+
+        navStack.Controls.Add(_navCloudBtn);
+        navStack.Controls.Add(_navVoiceBtn);
+        navStack.Controls.Add(_navTemplatesBtn);
+        navStack.Controls.Add(_navOverviewBtn);
+
+        // Bottom: Quick Overview Summary Card + Hide Widget / Settings buttons
+        var bottomDock = UiTheme.MarkSidebar(new Panel
+        {
+            Dock = DockStyle.Bottom,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Padding = new Padding(0, 8, 0, 0)
+        });
+
+        var summaryCard = new RoundedCardPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Role = CardSurfaceRole.Card,
+            CornerRadius = 10,
+            Padding = new Padding(12, 10, 12, 10),
+            Margin = new Padding(0, 0, 0, 10)
+        };
+
+        var summaryGrid = UiTheme.MarkCardBg(new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 2,
+            RowCount = 5,
+            Margin = new Padding(0),
+            Padding = new Padding(0)
+        });
+        summaryGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        summaryGrid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+
+        _sidebarSummaryTitleLabel.Font = UiTheme.LabelSm;
+        _sidebarSummaryTitleLabel.AutoSize = true;
+        _sidebarSummaryTitleLabel.Margin = new Padding(0, 0, 0, 8);
+        UiTheme.MarkSecondary(_sidebarSummaryTitleLabel);
+        summaryGrid.Controls.Add(_sidebarSummaryTitleLabel, 0, 0);
+        summaryGrid.SetColumnSpan(_sidebarSummaryTitleLabel, 2);
+
+        static void StyleSummaryRow(Label keyLbl, Label valLbl)
+        {
+            keyLbl.Font = UiTheme.LabelSm;
+            keyLbl.AutoSize = true;
+            keyLbl.Margin = new Padding(0, 2, 6, 4);
+            UiTheme.MarkSecondary(keyLbl);
+
+            valLbl.Font = UiTheme.LabelSm;
+            valLbl.AutoSize = true;
+            valLbl.Anchor = AnchorStyles.Right;
+            valLbl.Margin = new Padding(0, 2, 0, 4);
+        }
+
+        StyleSummaryRow(_sidebarTemplatesCountKey, _sidebarTemplatesCountVal);
+        StyleSummaryRow(_sidebarHistoryCountKey, _sidebarHistoryCountVal);
+        StyleSummaryRow(_sidebarModeKey, _sidebarModeVal);
+        StyleSummaryRow(_sidebarCloudKey, _sidebarCloudVal);
+        _sidebarCloudKey.Cursor = Cursors.Hand;
+        _sidebarCloudVal.Cursor = Cursors.Hand;
+        _sidebarCloudKey.Click += (_, _) => SelectDashboardSection(DashboardSection.CloudWeb);
+        _sidebarCloudVal.Click += (_, _) => SelectDashboardSection(DashboardSection.CloudWeb);
+
+        summaryGrid.Controls.Add(_sidebarTemplatesCountKey, 0, 1);
+        summaryGrid.Controls.Add(_sidebarTemplatesCountVal, 1, 1);
+        summaryGrid.Controls.Add(_sidebarHistoryCountKey, 0, 2);
+        summaryGrid.Controls.Add(_sidebarHistoryCountVal, 1, 2);
+        summaryGrid.Controls.Add(_sidebarModeKey, 0, 3);
+        summaryGrid.Controls.Add(_sidebarModeVal, 1, 3);
+        summaryGrid.Controls.Add(_sidebarCloudKey, 0, 4);
+        summaryGrid.Controls.Add(_sidebarCloudVal, 1, 4);
+        summaryCard.Controls.Add(summaryGrid);
+
+        var actionsGap = new Panel { Dock = DockStyle.Top, Height = 10, BackColor = Color.Transparent };
+
+        _floatingToggleBtn.Variant = StitchButtonVariant.Secondary;
+        _floatingToggleBtn.Dock = DockStyle.Top;
+        _floatingToggleBtn.Height = 34;
+        _floatingToggleBtn.CornerRadius = 8;
+        _floatingToggleBtn.Margin = new Padding(0, 0, 0, 6);
+        _floatingToggleBtn.Click += (_, _) => SetFloatingWidgetVisible(!_settingsStore.Load().ShowFloatingWidget);
+
+        var btnSpacer = new Panel { Dock = DockStyle.Top, Height = 6, BackColor = Color.Transparent };
+
+        _settingsBtn.Variant = StitchButtonVariant.Secondary;
+        _settingsBtn.Dock = DockStyle.Top;
+        _settingsBtn.Height = 34;
+        _settingsBtn.CornerRadius = 8;
+        _settingsBtn.Margin = new Padding(0);
+        _settingsBtn.Click += (_, _) => OpenSettingsDialog();
+
+        bottomDock.Controls.Add(_settingsBtn);
+        bottomDock.Controls.Add(btnSpacer);
+        bottomDock.Controls.Add(_floatingToggleBtn);
+        bottomDock.Controls.Add(actionsGap);
+        bottomDock.Controls.Add(summaryCard);
+
+        // WinForms Dock order inside sidebar: Bottom first, then inner Top nav, divider, outer Top brand
+        _sidebarPanel.Controls.Add(bottomDock);
+        _sidebarPanel.Controls.Add(navStack);
+        _sidebarPanel.Controls.Add(topDivider);
+        _sidebarPanel.Controls.Add(brandBox);
+
+        return _sidebarPanel;
+    }
+
+    private Control BuildWorkspaceTopBar()
+    {
+        var wrapper = UiTheme.MarkSurface(new Panel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Margin = new Padding(0),
+            Padding = new Padding(0)
+        });
+
         var row = UiTheme.MarkSurface(new TableLayoutPanel
         {
             Dock = DockStyle.Top,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            MinimumSize = new Size(0, 92),
-            ColumnCount = 3,
+            ColumnCount = 2,
             RowCount = 1,
-            Padding = new Padding(6, 14, 6, 14)
+            Padding = new Padding(24, 12, 24, 12),
+            Margin = new Padding(0)
         });
-        row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 58f));
         row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
         row.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        row.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
-        var logo = UiTheme.CreateAppLogoTile(44);
-        logo.Anchor = AnchorStyles.None;
-        logo.Margin = new Padding(0);
-
-        var titleStack = UiTheme.MarkSurface(new TableLayoutPanel
+        var leftStack = UiTheme.MarkSurface(new TableLayoutPanel
         {
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             Anchor = AnchorStyles.Left,
             ColumnCount = 1,
             RowCount = 2,
-            Margin = new Padding(6, 0, 12, 0)
-        });
-
-        var titleLine = UiTheme.MarkSurface(new FlowLayoutPanel
-        {
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            WrapContents = true,
-            Margin = new Padding(0),
+            Margin = new Padding(0, 0, 12, 0),
             Padding = new Padding(0)
         });
 
-        _headerTitleLabel.Font = UiTheme.HeadlineLg;
-        _headerTitleLabel.AutoSize = true;
-        _headerTitleLabel.UseMnemonic = false;
-        _headerTitleLabel.Margin = new Padding(0, 0, 10, 0);
+        _viewTitleLabel.Font = UiTheme.HeadlineLg;
+        _viewTitleLabel.AutoSize = true;
+        _viewTitleLabel.UseMnemonic = false;
+        _viewTitleLabel.Margin = new Padding(0);
 
-        _headerMenuBadge.ShowDot = true;
-        _headerMenuBadge.Margin = new Padding(0, 3, 0, 0);
-        titleLine.Controls.AddRange([_headerTitleLabel, _headerMenuBadge]);
+        _viewSubtitleLabel.Font = UiTheme.BodyMd;
+        _viewSubtitleLabel.AutoSize = true;
+        _viewSubtitleLabel.UseMnemonic = false;
+        _viewSubtitleLabel.Margin = new Padding(0, 2, 0, 0);
+        UiTheme.MarkSecondary(_viewSubtitleLabel);
 
-        _headerSubtitleLabel.Font = UiTheme.BodyMd;
-        _headerSubtitleLabel.AutoSize = true;
-        _headerSubtitleLabel.Margin = new Padding(0, 4, 0, 0);
-        UiTheme.MarkSecondary(_headerSubtitleLabel);
-
-        titleStack.Controls.Add(titleLine, 0, 0);
-        titleStack.Controls.Add(_headerSubtitleLabel, 0, 1);
+        leftStack.Controls.Add(_viewTitleLabel, 0, 0);
+        leftStack.Controls.Add(_viewSubtitleLabel, 0, 1);
 
         var rightControls = UiTheme.MarkSurface(new FlowLayoutPanel
         {
@@ -1050,7 +1337,7 @@ public sealed class MainControlForm : Form
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             WrapContents = false,
             Anchor = AnchorStyles.Right,
-            Margin = new Padding(4, 0, 0, 0),
+            Margin = new Padding(0),
             Padding = new Padding(0)
         });
 
@@ -1060,34 +1347,338 @@ public sealed class MainControlForm : Form
             Margin = new Padding(0, 0, 8, 0)
         };
 
-        _floatingToggleBtn.Variant = StitchButtonVariant.IconButton;
-        _floatingToggleBtn.Height = 36;
-        _floatingToggleBtn.Margin = new Padding(0, 0, 8, 0);
-        _floatingToggleBtn.Click += (_, _) => SetFloatingWidgetVisible(!_settingsStore.Load().ShowFloatingWidget);
-
         _themeSelectorBtn = new ThemeSelectorButton(_settingsStore)
         {
             Height = 36,
-            Margin = new Padding(0, 0, 8, 0)
+            Margin = new Padding(0)
         };
 
-        _settingsBtn.Variant = StitchButtonVariant.IconButton;
-        _settingsBtn.Height = 36;
-        _settingsBtn.Margin = new Padding(0);
-        _settingsBtn.Click += (_, _) => OpenSettingsDialog();
+        rightControls.Controls.AddRange([_langSelectorBtn, _themeSelectorBtn]);
 
-        rightControls.Controls.AddRange([_langSelectorBtn, _floatingToggleBtn, _themeSelectorBtn, _settingsBtn]);
-
-        row.Controls.Add(logo, 0, 0);
-        row.Controls.Add(titleStack, 1, 0);
-        row.Controls.Add(rightControls, 2, 0);
+        row.Controls.Add(leftStack, 0, 0);
+        row.Controls.Add(rightControls, 1, 0);
 
         var divider = UiTheme.CreateHorizontalDivider();
-        divider.Margin = new Padding(0);
-
-        wrapper.Controls.Add(row, 0, 0);
-        wrapper.Controls.Add(divider, 0, 1);
+        wrapper.Controls.Add(divider);
+        wrapper.Controls.Add(row);
         return wrapper;
+    }
+
+    private void SelectDashboardSection(DashboardSection section)
+    {
+        _activeDashboardSection = section;
+
+        _navOverviewBtn.IsActive = section == DashboardSection.Overview;
+        _navTemplatesBtn.IsActive = section == DashboardSection.Templates;
+        _navVoiceBtn.IsActive = section == DashboardSection.Voice;
+        _navCloudBtn.IsActive = section == DashboardSection.CloudWeb;
+
+        _mainScrollPanel.SuspendLayout();
+        try
+        {
+            if (_overviewViewPanel is not null) _overviewViewPanel.Visible = section == DashboardSection.Overview;
+            if (_templatesViewPanel is not null) _templatesViewPanel.Visible = section == DashboardSection.Templates;
+            if (_voiceViewPanel is not null) _voiceViewPanel.Visible = section == DashboardSection.Voice;
+            if (_cloudViewPanel is not null) _cloudViewPanel.Visible = section == DashboardSection.CloudWeb;
+            _mainScrollPanel.AutoScrollPosition = Point.Empty;
+        }
+        finally
+        {
+            _mainScrollPanel.ResumeLayout(true);
+        }
+
+        if (section == DashboardSection.CloudWeb)
+            RefreshCloudPanelState();
+
+        SyncWorkspaceViewHeaderTexts();
+        UpdateResponsiveWrapWidths();
+        _mainScrollPanel.Invalidate(true);
+    }
+
+    private void SyncWorkspaceViewHeaderTexts()
+    {
+        var isEn = LocalizationService.IsEnglish;
+        (_viewTitleLabel.Text, _viewSubtitleLabel.Text) = _activeDashboardSection switch
+        {
+            DashboardSection.Templates => (
+                isEn ? "Prompt Templates" : "Prompt Şablonları",
+                isEn ? "Save and reuse your favorite custom instructions in one click." : "Sık kullandığınız özel analiz talimatlarını kaydedin ve tek tıkla seçin."
+            ),
+            DashboardSection.Voice => (
+                isEn ? "Voice Commands" : "Sesli Komutlar",
+                isEn ? "Trigger screen analysis or find local files directly with your microphone." : "Mikrofonla anında ekran analizi başlatın veya yerel dosyalarınızı bulun."
+            ),
+            DashboardSection.CloudWeb => (
+                LocalizationService.T("NavCloudWeb"),
+                LocalizationService.T("CloudWebViewSubtitle")
+            ),
+            _ => (
+                isEn ? "Overview" : "Genel Bakış",
+                isEn ? "Capture a screen region, clipboard, or file and pick your default analysis mode." : "Ekran bölgesi, pano veya dosya yakalayın; varsayılan analiz modunuzu seçin."
+            )
+        };
+    }
+
+    private void UpdateSidebarSummary()
+    {
+        var isEn = LocalizationService.IsEnglish;
+        _sidebarSummaryTitleLabel.Text = isEn ? "QUICK OVERVIEW" : "HIZLI ÖZET";
+        _sidebarTemplatesCountKey.Text = isEn ? "Templates" : "Şablonlar";
+        _sidebarHistoryCountKey.Text = isEn ? "History" : "Geçmiş";
+        _sidebarModeKey.Text = isEn ? "Mode" : "Aktif Mod";
+        _sidebarCloudKey.Text = LocalizationService.T("CloudSummaryKey");
+
+        var settings = _settingsStore.Load();
+        var tplCount = settings.GetOrInitTemplates().Count;
+        _sidebarTemplatesCountVal.Text = tplCount.ToString();
+        _sidebarHistoryCountVal.Text = _cachedHistory.Count.ToString();
+        _sidebarModeVal.Text = settings.DefaultMode switch
+        {
+            AnalysisMode.ErrorAndCodeDebugger => isEn ? "Code" : "Kod",
+            AnalysisMode.TableAndChartExtractor => isEn ? "Table" : "Tablo",
+            AnalysisMode.AcademicSummaryAndTranslation => isEn ? "Summary" : "Özet",
+            _ => isEn ? "Q&A" : "Soru-Cevap"
+        };
+
+        var cloudConnected = _cloudSyncService.HasActiveSession(out _, out _);
+        _sidebarCloudVal.Text = cloudConnected
+            ? LocalizationService.T("CloudSummaryConnected")
+            : LocalizationService.T("CloudSummaryNotConfigured");
+        _sidebarCloudVal.ForeColor = cloudConnected ? UiTheme.Secondary : UiTheme.TextSecondary;
+    }
+
+    private TableLayoutPanel BuildCloudWebSection()
+    {
+        var panel = new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            BackColor = Color.Transparent,
+            ColumnCount = 1,
+            RowCount = 2,
+            Visible = false,
+            Margin = new Padding(0),
+            Padding = new Padding(0)
+        };
+        CursorTrailManager.EnableDoubleBuffering(panel);
+        panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+
+        // Card 1: Web Client
+        var webCard = new RoundedCardPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Role = CardSurfaceRole.Card,
+            CornerRadius = 12,
+            Padding = new Padding(16, 14, 16, 14),
+            Margin = new Padding(0, 0, 0, 14)
+        };
+
+        var webGrid = UiTheme.MarkCardBg(new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 1,
+            RowCount = 3,
+            Margin = new Padding(0),
+            Padding = new Padding(0)
+        });
+        webGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+
+        _cloudWebCardTitle.Font = UiTheme.TitleMd;
+        _cloudWebCardTitle.AutoSize = true;
+        _cloudWebCardTitle.UseMnemonic = false;
+        _cloudWebCardTitle.Margin = new Padding(0, 0, 0, 6);
+
+        _cloudWebCardDesc.Font = UiTheme.BodyMd;
+        _cloudWebCardDesc.AutoSize = true;
+        _cloudWebCardDesc.UseMnemonic = false;
+        _cloudWebCardDesc.Margin = new Padding(0, 0, 0, 12);
+        UiTheme.MarkSecondary(_cloudWebCardDesc);
+
+        _openWebClientBtn.Variant = StitchButtonVariant.Primary;
+        _openWebClientBtn.Height = 36;
+        _openWebClientBtn.CornerRadius = 8;
+        _openWebClientBtn.Anchor = AnchorStyles.Left;
+        _openWebClientBtn.Margin = new Padding(0);
+        _openWebClientBtn.Click += (_, _) =>
+        {
+            try
+            {
+                using var _ = Process.Start(new ProcessStartInfo(LiveWebClientUrl) { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                ShowSilentToast(ex.Message, AppNoticeKind.Error);
+            }
+        };
+
+        webGrid.Controls.Add(_cloudWebCardTitle, 0, 0);
+        webGrid.Controls.Add(_cloudWebCardDesc, 0, 1);
+        webGrid.Controls.Add(_openWebClientBtn, 0, 2);
+        webCard.Controls.Add(webGrid);
+
+        // Card 2: Cloud Synchronization
+        var syncCard = new RoundedCardPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Role = CardSurfaceRole.Card,
+            CornerRadius = 12,
+            Padding = new Padding(16, 14, 16, 14),
+            Margin = new Padding(0)
+        };
+
+        var syncGrid = UiTheme.MarkCardBg(new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 2,
+            RowCount = 4,
+            Margin = new Padding(0),
+            Padding = new Padding(0)
+        });
+        syncGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        syncGrid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+
+        _cloudSyncCardTitle.Font = UiTheme.TitleMd;
+        _cloudSyncCardTitle.AutoSize = true;
+        _cloudSyncCardTitle.UseMnemonic = false;
+        _cloudSyncCardTitle.Anchor = AnchorStyles.Left;
+        _cloudSyncCardTitle.Margin = new Padding(0, 0, 0, 8);
+
+        _cloudSyncStatusBadge.ShowDot = true;
+        _cloudSyncStatusBadge.Anchor = AnchorStyles.Right;
+        _cloudSyncStatusBadge.Margin = new Padding(8, 0, 0, 8);
+
+        _cloudSyncServerLabel.Font = UiTheme.MonoSm;
+        _cloudSyncServerLabel.AutoSize = true;
+        _cloudSyncServerLabel.UseMnemonic = false;
+        _cloudSyncServerLabel.Margin = new Padding(0, 0, 0, 4);
+        UiTheme.MarkSecondary(_cloudSyncServerLabel);
+
+        _cloudSyncAccountLabel.Font = UiTheme.BodyMd;
+        _cloudSyncAccountLabel.AutoSize = true;
+        _cloudSyncAccountLabel.UseMnemonic = false;
+        _cloudSyncAccountLabel.Margin = new Padding(0, 0, 0, 12);
+        UiTheme.MarkSecondary(_cloudSyncAccountLabel);
+
+        var syncBtns = UiTheme.MarkCardBg(new FlowLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            WrapContents = true,
+            Dock = DockStyle.Top,
+            Margin = new Padding(0),
+            Padding = new Padding(0)
+        });
+
+        _cloudPushLatestBtn.Variant = StitchButtonVariant.Primary;
+        _cloudPushLatestBtn.Height = 36;
+        _cloudPushLatestBtn.CornerRadius = 8;
+        _cloudPushLatestBtn.Margin = new Padding(0, 0, 8, 4);
+        _cloudPushLatestBtn.Click += async (_, _) => await PushLatestFromCloudPanelAsync();
+
+        _cloudManageSettingsBtn.Variant = StitchButtonVariant.Secondary;
+        _cloudManageSettingsBtn.Height = 36;
+        _cloudManageSettingsBtn.CornerRadius = 8;
+        _cloudManageSettingsBtn.Margin = new Padding(0, 0, 0, 4);
+        _cloudManageSettingsBtn.Click += (_, _) => OpenSettingsDialogAtTab(0);
+
+        syncBtns.Controls.AddRange([_cloudPushLatestBtn, _cloudManageSettingsBtn]);
+
+        syncGrid.Controls.Add(_cloudSyncCardTitle, 0, 0);
+        syncGrid.Controls.Add(_cloudSyncStatusBadge, 1, 0);
+        syncGrid.Controls.Add(_cloudSyncServerLabel, 0, 1);
+        syncGrid.SetColumnSpan(_cloudSyncServerLabel, 2);
+        syncGrid.Controls.Add(_cloudSyncAccountLabel, 0, 2);
+        syncGrid.SetColumnSpan(_cloudSyncAccountLabel, 2);
+        syncGrid.Controls.Add(syncBtns, 0, 3);
+        syncGrid.SetColumnSpan(syncBtns, 2);
+        syncCard.Controls.Add(syncGrid);
+
+        panel.Controls.Add(webCard, 0, 0);
+        panel.Controls.Add(syncCard, 0, 1);
+        return panel;
+    }
+
+    private void RefreshCloudPanelState()
+    {
+        if (IsDisposed || Disposing) return;
+
+        var settings = _settingsStore.Load();
+        var baseUrl = string.IsNullOrWhiteSpace(settings.CloudApiBaseUrl)
+            ? CloudSyncService.DefaultBaseUrl
+            : settings.CloudApiBaseUrl;
+        var signedIn = _cloudSyncService.HasActiveSession(out var email, out var roles);
+
+        _cloudSyncServerLabel.Text = LocalizationService.IsEnglish
+            ? $"Server: {baseUrl}"
+            : $"Sunucu: {baseUrl}";
+
+        if (signedIn && !string.IsNullOrWhiteSpace(email))
+        {
+            _cloudSyncStatusBadge.Text = LocalizationService.T("CloudStatusSignedIn");
+            _cloudSyncStatusBadge.Variant = StitchBadgeVariant.Success;
+            _cloudSyncAccountLabel.Text = LocalizationService.IsEnglish
+                ? $"Signed in as {email} ({string.Join(", ", roles)})"
+                : $"Aktif oturum: {email} ({string.Join(", ", roles)})";
+        }
+        else
+        {
+            _cloudSyncStatusBadge.Text = LocalizationService.T("CloudStatusNotConfiguredBadge");
+            _cloudSyncStatusBadge.Variant = StitchBadgeVariant.Neutral;
+            _cloudSyncAccountLabel.Text = LocalizationService.T("CloudOfflineHint");
+        }
+
+        _cloudPushLatestBtn.Enabled = signedIn;
+    }
+
+    private async Task PushLatestFromCloudPanelAsync()
+    {
+        if (IsDisposed || Disposing) return;
+
+        var settings = _settingsStore.Load();
+        var baseUrl = string.IsNullOrWhiteSpace(settings.CloudApiBaseUrl)
+            ? CloudSyncService.DefaultBaseUrl
+            : settings.CloudApiBaseUrl;
+
+        _cloudPushLatestBtn.Enabled = false;
+        try
+        {
+            var entries = await _historyRepository.GetAllAsync();
+            var latest = entries.FirstOrDefault();
+            if (latest is null)
+            {
+                ShowSilentToast(LocalizationService.T("CloudNoLocalHistory"), AppNoticeKind.Warning);
+                return;
+            }
+
+            var result = await _cloudSyncService.PushHistoryEntryAsync(baseUrl, latest, _dashboardCloudCts.Token);
+            if (IsDisposed || Disposing) return;
+
+            if (result.Success && result.Data is not null)
+                ShowSilentToast($"{LocalizationService.T("CloudPushSuccess")} ({result.Data.Title})", AppNoticeKind.Info);
+            else
+                ShowSilentToast(result.ErrorMessage ?? LocalizationService.T("CloudUnreachableError"), AppNoticeKind.Error);
+        }
+        catch (OperationCanceledException)
+        {
+            // Form closed during request.
+        }
+        finally
+        {
+            if (!IsDisposed && !Disposing)
+            {
+                RefreshCloudPanelState();
+                UpdateSidebarSummary();
+            }
+        }
     }
 
     private Control BuildQuickActionsCard()
@@ -1256,8 +1847,8 @@ public sealed class MainControlForm : Form
         _modesGrid = new TableLayoutPanel
         {
             Dock = DockStyle.Top,
-            Height = 266,
-            MinimumSize = new Size(0, 266),
+            Height = 296,
+            MinimumSize = new Size(0, 296),
             BackColor = Color.Transparent,
             ColumnCount = 2,
             RowCount = 2
@@ -1322,13 +1913,21 @@ public sealed class MainControlForm : Form
             Dock = DockStyle.Top,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            ColumnCount = 2,
+            ColumnCount = 3,
             RowCount = 1,
             BackColor = Color.Transparent,
-            Margin = new Padding(0, 0, 0, 4)
+            Margin = new Padding(0, 0, 0, 6)
         };
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 40f));
         header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+
+        var modeIcon = new ModeIconBadge(mode)
+        {
+            Anchor = AnchorStyles.Left,
+            Margin = new Padding(0, 0, 8, 0)
+        };
+        header.Controls.Add(modeIcon, 0, 0);
 
         var title = new Label
         {
@@ -1339,10 +1938,10 @@ public sealed class MainControlForm : Form
             BackColor = Color.Transparent,
             Margin = new Padding(0)
         };
-        header.Controls.Add(title, 0, 0);
+        header.Controls.Add(title, 1, 0);
 
         var badge = new PillBadge { Variant = StitchBadgeVariant.Primary, Visible = false, Anchor = AnchorStyles.Right, Margin = new Padding(6, 0, 0, 0) };
-        header.Controls.Add(badge, 1, 0);
+        header.Controls.Add(badge, 2, 0);
 
         var body = UiTheme.MarkSecondary(new Label
         {
@@ -1488,6 +2087,7 @@ public sealed class MainControlForm : Form
             }
 
             SyncActiveTemplateBadge();
+            UpdateSidebarSummary();
         }
         finally
         {
@@ -1764,22 +2364,22 @@ public sealed class MainControlForm : Form
             Dock = DockStyle.Top,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            ColumnCount = 2,
-            RowCount = 1,
-            Margin = new Padding(0, 0, 0, 8)
+            ColumnCount = 1,
+            RowCount = 2,
+            Margin = new Padding(0, 0, 0, 10)
         });
         headerRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        headerRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
 
         var textStack = UiTheme.MarkCardBg(new TableLayoutPanel
         {
-            Dock = DockStyle.Fill,
+            Dock = DockStyle.Top,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 1,
             RowCount = 2,
-            Margin = new Padding(0, 0, 12, 0)
+            Margin = new Padding(0, 0, 0, 10)
         });
+        textStack.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
 
         _voiceCardTitleLabel.Font = UiTheme.TitleMd;
         _voiceCardTitleLabel.AutoSize = true;
@@ -1789,7 +2389,7 @@ public sealed class MainControlForm : Form
         _voiceCardSubLabel.Font = UiTheme.BodyMd;
         _voiceCardSubLabel.AutoSize = true;
         _voiceCardSubLabel.UseMnemonic = false;
-        _voiceCardSubLabel.Margin = new Padding(0, 3, 0, 0);
+        _voiceCardSubLabel.Margin = new Padding(0, 4, 0, 0);
         UiTheme.MarkSecondary(_voiceCardSubLabel);
 
         textStack.Controls.Add(_voiceCardTitleLabel, 0, 0);
@@ -1797,10 +2397,10 @@ public sealed class MainControlForm : Form
 
         var actionsFlow = UiTheme.MarkCardBg(new FlowLayoutPanel
         {
+            Dock = DockStyle.Top,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            WrapContents = false,
-            Anchor = AnchorStyles.Right,
+            WrapContents = true,
             Margin = new Padding(0),
             Padding = new Padding(0)
         });
@@ -1810,7 +2410,7 @@ public sealed class MainControlForm : Form
         _voiceTryMicBtn.Height = 34;
         _voiceTryMicBtn.MinimumSize = new Size(128, 34);
         _voiceTryMicBtn.Padding = new Padding(12, 0, 12, 0);
-        _voiceTryMicBtn.Margin = new Padding(0, 0, 8, 0);
+        _voiceTryMicBtn.Margin = new Padding(0, 0, 8, 4);
         _voiceTryMicBtn.Click += async (_, _) => await TogglePanelVoiceCommandAsync();
 
         _voiceAliasesBtn.Variant = StitchButtonVariant.Secondary;
@@ -1818,12 +2418,12 @@ public sealed class MainControlForm : Form
         _voiceAliasesBtn.Height = 34;
         _voiceAliasesBtn.MinimumSize = new Size(136, 34);
         _voiceAliasesBtn.Padding = new Padding(12, 0, 12, 0);
-        _voiceAliasesBtn.Margin = new Padding(0);
+        _voiceAliasesBtn.Margin = new Padding(0, 0, 0, 4);
         _voiceAliasesBtn.Click += (_, _) => OpenFolderShortcutsDialog();
 
         actionsFlow.Controls.AddRange([_voiceTryMicBtn, _voiceAliasesBtn]);
         headerRow.Controls.Add(textStack, 0, 0);
-        headerRow.Controls.Add(actionsFlow, 1, 0);
+        headerRow.Controls.Add(actionsFlow, 0, 1);
 
         // Live audio level meter + status row (strictly hidden when idle -> 0% CPU)
         UiTheme.MarkCardBg(_voiceLiveRow);
@@ -1852,27 +2452,25 @@ public sealed class MainControlForm : Form
         _voiceLiveRow.Controls.Add(_voiceLevelBar, 0, 0);
         _voiceLiveRow.Controls.Add(_voiceLiveStatusLabel, 1, 0);
 
-        var examplesFlow = UiTheme.MarkCardBg(new FlowLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            WrapContents = true,
-            Margin = new Padding(0),
-            Padding = new Padding(0)
-        });
+        UiTheme.MarkCardBg(_voiceExamplesFlow);
+        _voiceExamplesFlow.Dock = DockStyle.Top;
+        _voiceExamplesFlow.AutoSize = true;
+        _voiceExamplesFlow.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        _voiceExamplesFlow.WrapContents = true;
+        _voiceExamplesFlow.Margin = new Padding(0, 2, 0, 0);
+        _voiceExamplesFlow.Padding = new Padding(0, 0, 0, 4);
 
         for (var i = 0; i < _voiceExampleBadges.Length; i++)
         {
             var badge = _voiceExampleBadges[i];
             badge.Variant = StitchBadgeVariant.Neutral;
-            badge.Margin = new Padding(0, 0, 8, 6);
-            examplesFlow.Controls.Add(badge);
+            badge.Margin = new Padding(0, 0, 8, 8);
+            _voiceExamplesFlow.Controls.Add(badge);
         }
 
         root.Controls.Add(headerRow, 0, 0);
         root.Controls.Add(_voiceLiveRow, 0, 1);
-        root.Controls.Add(examplesFlow, 0, 2);
+        root.Controls.Add(_voiceExamplesFlow, 0, 2);
         card.Controls.Add(root);
         return card;
     }
@@ -1898,6 +2496,8 @@ public sealed class MainControlForm : Form
             Margin = new Padding(0),
             Padding = new Padding(0)
         });
+        CursorTrailManager.EnableDoubleBuffering(card);
+        CursorTrailManager.EnableDoubleBuffering(layout);
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));     // Row 0: Header + Search
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); // Row 1: DataGridView
@@ -1912,6 +2512,7 @@ public sealed class MainControlForm : Form
             RowCount = 1,
             Margin = new Padding(0, 0, 0, 8)
         });
+        CursorTrailManager.EnableDoubleBuffering(header);
         header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 240f));
@@ -1946,13 +2547,17 @@ public sealed class MainControlForm : Form
             Role = CardSurfaceRole.Card,
             CornerRadius = 8,
             Padding = new Padding(2),
-            Margin = new Padding(0)
+            Margin = new Padding(0),
+            BackColor = UiTheme.CardSurface
         };
+        UiTheme.MarkCardBg(gridFrame);
+        CursorTrailManager.EnableDoubleBuffering(gridFrame);
 
         _historyGrid.Dock = DockStyle.Fill;
         _historyGrid.MinimumSize = new Size(0, 136);
         _historyGrid.MultiSelect = false;
         _historyGrid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+        CursorTrailManager.EnableDoubleBuffering(_historyGrid);
         UiTheme.StyleDataGridView(_historyGrid);
         _historyGrid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
         _historyGrid.ColumnHeadersHeight = 34;
@@ -2120,10 +2725,31 @@ public sealed class MainControlForm : Form
     {
         Text = LocalizationService.T("MainWindowTitle");
         _headerTitleLabel.Text = LocalizationService.T("AppTitle");
-        _headerSubtitleLabel.Text = $"{LocalizationService.T("MainSubtitle")} · {_settingsStore.Load().ModelName}";
+        _headerSubtitleLabel.Text = _settingsStore.Load().ModelName;
+
+        var isEn = LocalizationService.IsEnglish;
+        _navOverviewBtn.Text = isEn ? "Overview" : "Genel Bakış";
+        _navTemplatesBtn.Text = isEn ? "Prompt Templates" : "Prompt Şablonları";
+        _navVoiceBtn.Text = isEn ? "Voice Commands" : "Sesli Komutlar";
+        _navCloudBtn.Text = LocalizationService.T("NavCloudWeb");
+
+        _cloudWebCardTitle.Text = LocalizationService.T("CloudWebClientCardTitle");
+        _cloudWebCardDesc.Text = LocalizationService.T("CloudWebClientCardDesc");
+        _openWebClientBtn.Text = LocalizationService.T("OpenWebClientBtn");
+        _openWebClientBtn.SizeToContent(168, 26);
+
+        _cloudSyncCardTitle.Text = LocalizationService.T("CloudSyncPanelCardTitle");
+        _cloudPushLatestBtn.Text = LocalizationService.T("CloudPushLatestBtn");
+        _cloudPushLatestBtn.SizeToContent(196, 26);
+        _cloudManageSettingsBtn.Text = LocalizationService.T("CloudManageSettingsBtn");
+        _cloudManageSettingsBtn.SizeToContent(174, 24);
+        RefreshCloudPanelState();
+
+        SyncWorkspaceViewHeaderTexts();
+        UpdateSidebarSummary();
 
         _settingsBtn.Text = LocalizationService.T("SettingsBtn");
-        _settingsBtn.SizeToContent(98, 22);
+        _settingsBtn.Invalidate();
 
         SyncThemeButtonText();
         RefreshContextMenuStatus();
@@ -2164,6 +2790,7 @@ public sealed class MainControlForm : Form
         _historyTitleLabel.Text = LocalizationService.T("HistoryTitle");
         _historySearchInput.InnerTextBox.PlaceholderText = LocalizationService.T("HistorySearchPlaceholder");
         _historyCountLabel.Text = $"{_filteredHistory.Count} / {_cachedHistory.Count} {LocalizationService.T("HistoryCountSuffix")}";
+        UpdateSidebarSummary();
         _openHistBtn.Text = LocalizationService.T("OpenSelected");
         _openHistBtn.SizeToContent(124, 22);
         _refreshHistBtn.Text = LocalizationService.T("Refresh");
@@ -2207,6 +2834,7 @@ public sealed class MainControlForm : Form
             entry.DefaultBadge.Visible = selected;
             entry.Card.Invalidate();
         }
+        UpdateSidebarSummary();
     }
 
     private void RefreshContextMenuStatus()
@@ -2267,6 +2895,7 @@ public sealed class MainControlForm : Form
         else
         {
             _historyCountLabel.Text = $"{_filteredHistory.Count} / {_cachedHistory.Count} {LocalizationService.T("HistoryCountSuffix")}";
+        UpdateSidebarSummary();
         }
 
         _historyGrid.SuspendLayout();
@@ -2537,6 +3166,7 @@ public sealed class MainControlForm : Form
         {
             SyncThemeButtonText();
             _tabStrip.ApplyTheme();
+            _mainScrollPanel.InvalidateAtmosphereCache();
             foreach (var tab in _openTabs)
                 tab.ApplyExternalTheme();
         }
@@ -3121,6 +3751,8 @@ public sealed class MainControlForm : Form
             _panelVoiceResetTimer.Dispose();
             _silentToastTimer.Stop();
             _silentToastTimer.Dispose();
+            _dashboardCloudCts.Cancel();
+            _dashboardCloudCts.Dispose();
             _panelVoiceService.Dispose();
             _panelVoiceCts?.Cancel();
             _panelVoiceCts?.Dispose();
@@ -3204,6 +3836,9 @@ public sealed class MainControlForm : Form
         private const int WM_VSCROLL = 0x0115;
         private const int WM_MOUSEWHEEL = 0x020A;
         private Point _lastScrollPos;
+        private Bitmap? _atmosphereCache;
+        private Size _cachedSize;
+        private bool _cachedDarkMode;
 
         public DashboardScrollPanel()
         {
@@ -3216,9 +3851,40 @@ public sealed class MainControlForm : Form
             DoubleBuffered = true;
         }
 
+        public void InvalidateAtmosphereCache()
+        {
+            _atmosphereCache?.Dispose();
+            _atmosphereCache = null;
+            _cachedSize = Size.Empty;
+            if (IsHandleCreated && !IsDisposed)
+                Invalidate(true);
+        }
+
+        private void EnsureAtmosphereCache()
+        {
+            var size = ClientSize;
+            if (size.Width <= 0 || size.Height <= 0)
+                return;
+
+            var dark = UiTheme.IsDarkMode;
+            if (_atmosphereCache is not null && _cachedSize == size && _cachedDarkMode == dark)
+                return;
+
+            _atmosphereCache?.Dispose();
+            _atmosphereCache = new Bitmap(size.Width, size.Height, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+            using var g = Graphics.FromImage(_atmosphereCache);
+            UiTheme.DrawDashboardAtmosphere(g, new Rectangle(Point.Empty, size), Point.Empty);
+            _cachedSize = size;
+            _cachedDarkMode = dark;
+        }
+
         protected override void OnPaintBackground(PaintEventArgs e)
         {
-            UiTheme.DrawDashboardAtmosphere(e.Graphics, ClientRectangle, Point.Empty);
+            EnsureAtmosphereCache();
+            if (_atmosphereCache is not null)
+                e.Graphics.DrawImageUnscaled(_atmosphereCache, 0, 0);
+            else
+                UiTheme.DrawDashboardAtmosphere(e.Graphics, ClientRectangle, Point.Empty);
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -3231,35 +3897,29 @@ public sealed class MainControlForm : Form
             base.WndProc(ref m);
             if (m.Msg is WM_VSCROLL or WM_HSCROLL or WM_MOUSEWHEEL)
             {
-                InvalidateAtmosphereOnScrollChange();
+                RedrawAfterScroll();
             }
         }
 
         protected override void OnScroll(ScrollEventArgs se)
         {
             base.OnScroll(se);
-            InvalidateAtmosphereOnScrollChange();
+            RedrawAfterScroll();
         }
 
         protected override void OnMouseWheel(MouseEventArgs e)
         {
             base.OnMouseWheel(e);
-            InvalidateAtmosphereOnScrollChange();
-        }
-
-        protected override void OnLayout(LayoutEventArgs levent)
-        {
-            base.OnLayout(levent);
-            InvalidateAtmosphereOnScrollChange();
+            RedrawAfterScroll();
         }
 
         protected override void OnSizeChanged(EventArgs e)
         {
             base.OnSizeChanged(e);
-            InvalidateAtmosphereOnScrollChange();
+            InvalidateAtmosphereCache();
         }
 
-        private void InvalidateAtmosphereOnScrollChange()
+        private void RedrawAfterScroll()
         {
             var current = AutoScrollPosition;
             if (current == _lastScrollPos)
@@ -3269,38 +3929,18 @@ public sealed class MainControlForm : Form
             if (!IsHandleCreated || IsDisposed)
                 return;
 
-            Invalidate(invalidateChildren: false);
-            foreach (Control child in Controls)
-            {
-                InvalidateTransparentAtmosphereTree(child);
-            }
+            Invalidate(true);
+            Update();
         }
 
-        private static void InvalidateTransparentAtmosphereTree(Control control)
+        protected override void Dispose(bool disposing)
         {
-            if (control.IsDisposed || !control.Visible)
-                return;
-
-            if (control is RoundedCardPanel card)
+            if (disposing)
             {
-                card.Invalidate(invalidateChildren: false);
-                return;
+                _atmosphereCache?.Dispose();
+                _atmosphereCache = null;
             }
-
-            if (control.BackColor == Color.Transparent && control is Label)
-            {
-                control.Invalidate(invalidateChildren: false);
-                return;
-            }
-
-            if (control.BackColor == Color.Transparent && control is Panel or TableLayoutPanel or FlowLayoutPanel)
-            {
-                control.Invalidate(invalidateChildren: false);
-                foreach (Control child in control.Controls)
-                {
-                    InvalidateTransparentAtmosphereTree(child);
-                }
-            }
+            base.Dispose(disposing);
         }
     }
 

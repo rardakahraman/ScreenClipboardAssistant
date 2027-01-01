@@ -660,6 +660,154 @@ Yapılacaklar:
 
 ---
 
+### 2027-01-01 — Faz 3K — WinForms Ana Kontrol Paneli Sol Kenar Çubuğu (Sidebar), Görünür Dot-Grid ve Vektör Mod İkonları
+
+#### Kritik Promptlar
+```text
+ScreenClipboardAssistant WinForms masaüstü uygulamasının ana kontrol panelini (MainControlForm), web istemcisindeki (`web/index.html`, `web/styles.css`) minimalist **sol kenar çubuğu (sidebar) + ferah çalışma alanı** düzenine geçirerek tasarım bütünlüğünü sağla.
+
+Kritik Sınırlar:
+- YALNIZCA WinForms arayüz dosyaları (`UI/`, `Forms/`) ve `PROMPTS.md` güncellenecek; `src/`, `web/`, `tests/` ve `ScreenClipboardAssistant.csproj` dosyalarına DOKUNMA.
+- `ScreenClipboardAssistant.csproj` dosyasına KESİNLİKLE yeni NuGet (`PackageReference`) ekleme; tüm ikonlar, kartlar ve çizimler saf .NET / GDI+ (`GraphicsPath`, `Pen`, `Brush`) ile yapılacak.
+- Mevcut tüm işlevleri koru: üstteki sekme şeridi (`ChromeTabStrip` — yeni analiz sonuç sekmeleri ve `+`), Windows 11 sağ tık menüsü, OCR/ekran yakalama, pano/dosya analizi, çoklu görsel karşılaştırma, `.xlsx`/CSV dışa aktarma, yüzen widget, DPAPI/bulut senkronizasyonu, `CursorTrailManager`, TR/EN yerelleştirme ve koyu/açık tema geçişi.
+
+Yapılacaklar:
+
+1. Sol Kenar Çubuğu (Sidebar) + Sağ Çalışma Alanı Düzeni (`Forms/MainControlForm.cs`):
+   - `Kontrol Paneli` sekmesinin içini web'deki gibi iki sütunlu yapıya böl:
+     - **Sol Sidebar (sabit ~240px, koyu temada `#090B10`, sağında `1px #1E232D` ayırıcı):**
+       - Üstte uygulama simgesi, başlık ve model/durum rozeti (`Win11 Menü Aktif`).
+       - Ortada sade, web tarzı dikey navigasyon butonları (aktif öğede mavi vurgu `#2563EB` / `#3B82F6`):
+         1. `Genel Bakış` (Hızlı Başlat + 4 Analiz Modu)
+         2. `Prompt Şablonları` (Özel Prompt Şablonları + `+ Şablon Ekle`)
+         3. `Sesli Komutlar` (`Mikrofonla Dene`, `Klasör Kısayolları` ve örnek komutlar)
+       - Altta web'deki `Hızlı Özet` benzeri kompakt bir durum/aksiyon alanı (toplam şablon sayısı vb.) ve en altta sade `Simgeyi Gizle` ile `Ayarlar` butonları.
+     - **Sağ Ana Alan (ferah, `Padding` dengeli):**
+       - Üstte ince, tek satırlık başlık çubuğu: aktif görünümün başlığı + 1 kısa açıklama satırı (solda), `TR/EN` ve `Koyu/Açık` tema butonları (sağda).
+       - `Genel Bakış` görünümünde: üstte sade bir `Hızlı Başlat` şeridi (`Ekran Bölgesi Seç` birincil mavi, `Pano İçeriğini Analiz Et` ve `Dosya Seç` ikincil), altında 2×2 ızgara hâlinde 4 Analiz Modu kartı (eski 4 katlı dikey yığın kalkacak, ekran çok daha ferah ve modern görünecek).
+       - `Prompt Şablonları` ve `Sesli Komutlar` görünümlerinde ilgili paneller aynı ferah kart düzeniyle sağ alanda gösterilecek.
+
+2. Arka Plan Atmosferi ve Köşe Işımasını Görünür Yap:
+   - Önceki turda eklenen `DrawDashboardAtmosphere` çizimi opak alt panellerin altında kaldığı veya opaklığı çok düşük olduğu için görünmüyor.
+   - Sağ ana alanın arka planında (`DoubleBuffered = true`) **gerçekten seçilebilen ama göz yormayan** bir 24px dot-grid (koyu temada yaklaşık `alpha 18–26`) ve sol üstte yumuşak mavi / sağ altta çok hafif kehribar-mavi radyal ışıma çiz; üstündeki `TableLayoutPanel` / taşıyıcı panellerin `BackColor = Color.Transparent` olduğundan emin ol ki desen kartların arasından görünsün (scroll flicker/smear olmamasına dikkat et).
+
+3. Analiz Modu Kartlarına Minimalist Vektör İkonlar ve Gerçek Glow:
+   - 4 analiz modu kartının sol üstüne, dış görsel kullanmadan saf GDI+ (`GraphicsPath` / `SmoothingMode.AntiAlias`) ile 20×20px minimalist, ince çizgili ikonlar ekle (ör. Hata/Kod: `</>`, Tablo/Grafik: ızgara/tablo, Akademik/Çeviri: belge/satırlar, Serbest Soru-Cevap: konuşma/yıldız) ve bunları yumuşak renkli küçük bir yuvarlatılmış rozet (`32×32px`) içine yerleştir.
+   - Seçili (`Varsayılan`) kartta `1.5px #3B82F6` kenarlık, üst kenarda hafif mavi parlama (linear gradient glow) ve belirgin ama zarif `Varsayılan` rozeti kullan; diğer kartlarda `1px #1E232D` (hover'da `#2E3748` + hafif yüzey aydınlanması).
+   - Minimum pencere boyutunda (`1000×680` ve üzeri) metin/buton kırpılması ve gereksiz yatay kaydırma çubuğu oluşmamasını sağla.
+
+4. Doğrulama ve `PROMPTS.md`:
+   - `dotnet build ScreenClipboardAssistant.sln` (0 hata) ve `dotnet test tests/ScreenClipboardAssistant.Tests/ScreenClipboardAssistant.Tests.csproj --no-build` çalıştır.
+   - `ScreenClipboardAssistant.csproj` içinde `PackageReference` olmadığını doğrula.
+   - `PROMPTS.md` sonuna güncel tarihle bu adımı ve promptun birebir tam hâlini ekle.
+```
+
+#### Kullanılan Slash Command'lar
+- Bu fazda slash command kullanılmadı; doğrudan oturum üzerinden `UI/`, `Forms/MainControlForm.cs` ve `PROMPTS.md` güncellendi.
+
+#### Çıktı Özeti
+- **Sol Kenar Çubuğu (`240px`) + Sağ Çalışma Alanı (`Forms/MainControlForm.cs`, `UI/SidebarNavButton.cs`):** `Kontrol Paneli` sekmesi web istemcisiyle birebir uyumlu 2 sütunlu düzene geçirildi (`#090B10` sidebar + `1px` ayırıcı; üstte logo/durum/model, ortada `Genel Bakış` / `Prompt Şablonları` / `Sesli Komutlar` dikey navigasyonu, altta canlı `Hızlı Özet` kartı + `Simgeyi Gizle` / `Ayarlar` butonları; sağda ince başlık çubuğu + `TR/EN` + `Koyu/Açık` tema ve şeffaf taşıyıcılı çalışma alanı).
+- **Görünür Dot-Grid & Köşe Işıması (`UI/UiTheme.cs`):** `DrawDashboardAtmosphere` koyu temada `alpha 24` `24px` dot-grid, sol üst yumuşak mavi (`alpha 26`) ve sağ alt kehribar-mavi radyal ışıma ile görünür hâle getirildi; tüm görünüm taşıyıcıları `BackColor = Color.Transparent` olarak bağlandı.
+- **Vektör Mod İkonları & Seçili Kart Glow (`UI/ModeIconBadge.cs`, `UI/UiTheme.cs`, `Forms/MainControlForm.cs`):** 4 analiz modu kartının sol üstüne `32×32px` yuvarlatılmış rozet içinde `20×20px` saf GDI+ vektör ikonlar (`</>`, tablo ızgarası, belge satırları, konuşma balonu/parıltı) eklendi; seçili kartta `1.5px #3B82F6` kenarlık ve üst mavi linear gradient glow güçlendirildi; minimum boyut `1000×680` olarak ayarlandı.
+- **Doğrulama:** `dotnet build ScreenClipboardAssistant.sln` **6/6 proje, 0 uyarı / 0 hata**; `dotnet test` **96/96 geçti**; `ScreenClipboardAssistant.csproj` içinde `PackageReference` **0**.
+
+#### Manuel Müdahaleler / Düzeltmeler
+- Yok.
+
+---
+
+### 2027-01-01 — Faz 3L — Sesli Komutlar Kırpılma Düzeltmesi, `Bulut & Web` Paneli ve v3.0.0 Hakkında Yenilikleri
+
+#### Kritik Promptlar
+```text
+ScreenClipboardAssistant v3.0.0 WinForms masaüstü uygulamasında `Sesli Komutlar` kartındaki yerleşim kırpılmasını düzelt, `Bulut & Web` erişimini ana arayüzde görünür yap ve `Hakkında` bölümünü v3.0.0 yenilikleriyle güncelle.
+Kritik Sınırlar:
+- YALNIZCA WinForms dosyaları (`UI/`, `Forms/`), gerekiyorsa `Services/LocalizationService.cs` / `Services/AppSystemInfoService.cs` ve `PROMPTS.md` güncellenecek; `src/`, `web/`, `tests/` ve `ScreenClipboardAssistant.csproj` dosyalarına DOKUNMA.
+- `ScreenClipboardAssistant.csproj` dosyasına KESİNLİKLE yeni NuGet (`PackageReference`) ekleme; yeni ikonlar saf GDI+ (`GraphicsPath`, `Pen`) ile çizilecek.
+- Mevcut tüm işlevleri, TR/EN yerelleştirmeyi ve koyu/açık tema desteğini koru. Gerçek olmayan e-posta/link uydurma.
+
+Yapılacaklar:
+
+1. `Sesli Komutlar` (ve `Prompt Şablonları`) Kırpılma Düzeltmesi (`Forms/MainControlForm.cs`):
+   - `Sesli Komutlar ve Akıllı Dosya Bulucu` kartında alt satıra taşan örnek komut chip'inin (`"Projeler klasörünü aç"`) alttan kesilmesini gider: kartın ve içindeki `FlowLayoutPanel` / `TableLayoutPanel` yapısının sabit yüksekliğini kaldırıp genişliğe göre dinamik büyüyen (`AutoSize = true`, `AutoSizeMode = GrowAndShrink`, resize olduğunda `MaximumSize` / genişlik güncellemesiyle) yapıya geçir.
+   - Aynı kartın üst satırındaki açıklama metninin (`Konuşarak son Excel/geçmiş kayıtlarını açın...`) `Mikrofonla Dene` butonunun önünde kesilmesini gider: metin alanının alt satıra sarmasını (`AutoSize` + uygun `MaximumSize` / `Dock = Fill`) sağla veya butonları/açıklamayı çakışmayacak şekilde hizala.
+   - `Prompt Şablonları` kartında da çok sayıda şablon eklendiğinde aynı kırpılmanın yaşanmadığından emin ol.
+
+2. `Bulut & Web` Paneli ve Görünürlük (`Forms/MainControlForm.cs`, `Services/LocalizationService.cs`):
+   - Sol kenar çubuğuna (`Sesli Komutlar` altına) 4. navigasyon öğesi olarak saf GDI+ bulut/küre ikonlu **`Bulut & Web`** (EN: `Cloud & Web`) butonunu ekle.
+   - Sağ ana alanda açılan `Bulut & Web` görünümünde mevcut kart tasarımına uyumlu iki sade kart göster (TR/EN):
+     1. **Web İstemcisi:** Kayıtlara tarayıcıdan erişim ve otomatik gizlilik maskelemesi hakkında 1–2 cümlelik kısa açıklama + **`Web İstemcisini Aç`** birincil butonu (`https://screenclipboardassistant.vercel.app` adresini `UseShellExecute = true` ile açar).
+     2. **Bulut Senkronizasyonu:** Mevcut bulut/ayar servisinden okunan sunucu adresi ve bağlantı/oturum durumu (`Bağlı` / `Yapılandırılmadı`), mevcut gönderim işlevini çağıran **`Son Kaydı Buluta Gönder`** butonu ve **`Bulut Ayarlarını Yönet`** ikincil butonu (`SettingsDialog` içindeki Bulut Hesabı bölümünü açar).
+   - Sol alttaki **`Hızlı Özet`** kartına 1 satırlık **`Bulut`** durumu (`Bağlı` / `Kapalı` veya `Yok`) ekle; tıklandığında kullanıcıyı doğrudan `Bulut & Web` görünümüne geçirsin.
+
+3. `Hakkında` Bölümünü v3.0.0 ve Yeniliklerle Güncelle (`Forms/SettingsDialog.cs`, `Services/LocalizationService.cs`, `Services/AppSystemInfoService.cs`):
+   - Mevcut `Hakkında` (About) sekmesini/alanını `v3.0.0` sürümüne ve canlı web istemcisi (`https://screenclipboardassistant.vercel.app`) bağlantısına göre güncelle (mevcut doğrulanmış geliştirici ve GitHub depo bilgilerini koru).
+   - Aynı alana sade, okunaklı ve TR/EN destekli bir **`v2 → v3 Yenilikler`** (EN: `What's New in v3.0`) bölümü ekle (yalnızca gerçekten uygulanan özellikleri listele):
+     - Full-stack Bulut & Web İstemcisi entegrasyonu (.NET 9 API, PostgreSQL ve Vercel Web)
+     - `PrivacyGuard` otomatik gizlilik maskelemesi (IBAN, telefon, e-posta, API anahtarı)
+     - DPAPI ve JWT tabanlı güvenli masaüstü–bulut senkronizasyonu
+     - Web ile uyumlu yeni Obsidian koyu / yüksek kontrastlı açık tema ve sol kenar çubuğu düzeni
+     - Analiz modu kartları için saf GDI+ vektör ikonlar ve yenilenen şablon/sesli komut bileşenleri
+     - Genişletilmiş TR/EN dil desteği ve geliştirilmiş arayüz bütünlüğü
+   - İçeriğin `SettingsDialog` penceresinde taşmadan (gerekirse dikey kaydırma ile) temiz görünmesini sağla.
+
+4. Doğrulama ve `PROMPTS.md`:
+   - `dotnet build ScreenClipboardAssistant.sln` (0 hata) ve `dotnet test tests/ScreenClipboardAssistant.Tests/ScreenClipboardAssistant.Tests.csproj --no-build` çalıştır.
+   - `ScreenClipboardAssistant.csproj` içinde `PackageReference` olmadığını doğrula.
+   - `PROMPTS.md` sonuna güncel tarihle bu adımı ve promptun birebir tam hâlini ekle.
+```
+
+#### Kullanılan Slash Command'lar
+- Bu fazda slash command kullanılmadı; doğrudan oturum üzerinden uygulandı ve doğrulandı.
+
+#### Çıktı Özeti
+- **`Sesli Komutlar` & `Prompt Şablonları` Kırpılma Düzeltmesi (`Forms/MainControlForm.cs`):** Başlık ve açıklama üst satıra tam genişlikte, aksiyon butonları alt satıra taşındı; `_voiceExamplesFlow` ve `_templatesFlow` için `UpdateResponsiveWrapWidths()` içinde dinamik `MaximumSize` genişliği bağlanarak çok satırlı chip'lerin alttan kesilmesi giderildi.
+- **`Bulut & Web` Paneli (`UI/SidebarNavButton.cs`, `Forms/MainControlForm.cs`, `Services/LocalizationService.cs`):** Sol kenar çubuğuna saf GDI+ küre ikonlu 4. öğe (`Bulut & Web` / `Cloud & Web`), sağ alana **Web İstemcisi** (`https://screenclipboardassistant.vercel.app`) + **Bulut Senkronizasyonu** (sunucu, oturum rozeti, `Son Kaydı Buluta Gönder`, `Bulut Ayarlarını Yönet`) kartları ve sol alt `Hızlı Özet` kartına tıklanabilir `Bulut` durum satırı eklendi.
+- **`Hakkında` Bölümü v3.0.0 Yenilikleri (`Services/LocalizationService.cs`):** `v2 → v3 Yenilikler` / `What's New in v3.0` başlığı altında 6+1 gerçek v3.0.0 yeniliği TR/EN olarak güncellendi.
+- **Doğrulama:** `dotnet build ScreenClipboardAssistant.sln` **6/6 proje, 0 uyarı / 0 hata**; `dotnet test` **96/96 geçti**; `ScreenClipboardAssistant.csproj` içinde `PackageReference` **0**.
+
+#### Manuel Müdahaleler / Düzeltmeler
+- Yok.
+
+---
+
+### 2027-01-01 — Faz 3M — WinForms Kaydırma Çiftlenme/İz (Scroll Smearing) Düzeltmesi ve Atmosfer Önbellekleme
+
+#### Kritik Promptlar
+```text
+ScreenClipboardAssistant WinForms uygulamasında `Genel Bakış` sayfasını aşağı/yukarı kaydırırken `Son Analiz Geçmişi` kartında oluşan anlık çiftlenme/iz bırakma (scroll smearing/ghosting) sorununu gider.
+Kritik Sınırlar:
+- YALNIZCA `UI/`, `Forms/` ve `PROMPTS.md` güncellenecek; `src/`, `web/`, `tests/` ve `ScreenClipboardAssistant.csproj` dosyalarına DOKUNMA.
+- Yeni NuGet (`PackageReference`) ekleme; `CursorTrailManager`, dot-grid/ışıma, açık/koyu tema ve mevcut tüm işlevleri koru.
+
+Yapılacaklar:
+
+1. Kaydırma Panelinde Tam Yeniden Çizim (`DashboardScrollPanel` / `Forms/MainControlForm.cs`):
+   - `OnScroll` ve `OnMouseWheel` (gerekirse `WndProc` içinde `WM_VSCROLL` / `WM_MOUSEWHEEL`) sırasında `ScrollWindowEx` kaynaklı piksel izini önlemek için kaydırma tamamlandığında `Invalidate(true)` ve `Update()` çağırarak görünür alanı temiz biçimde yeniden çizdir.
+   - `TableLayoutPanel` ve geçmiş kartı içindeki tüm taşıyıcı paneller ile geçmiş tablosunda (`DataGridView` / `ListView`) `DoubleBuffered = true` (gerekirse reflection veya alt sınıf ile) etkinleştir.
+
+2. Arka Plan Atmosferini Önbellekle (`UI/UiTheme.cs` / `DashboardScrollPanel`):
+   - Kaydırma sırasında her karede dot-grid ve radyal ışıma yeniden hesaplanıp kasma yapmaması için `DrawDashboardAtmosphere` çizimini panelin istemci boyutuna uygun bir `Bitmap` içinde önbellekle; yalnızca boyut değiştiğinde (`Resize`) veya tema değiştiğinde yeniden üret ve `Dispose` ile temizle.
+   - `Son Analiz Geçmişi` kartının içindeki opak olması gereken panellerin `BackColor` değerini `Color.Transparent` yerine doğrudan kart yüzey rengi (`UiTheme` kart arka planı) olarak tut.
+
+3. Doğrulama ve `PROMPTS.md`:
+   - `dotnet build ScreenClipboardAssistant.sln` (0 hata) ve `dotnet test tests/ScreenClipboardAssistant.Tests/ScreenClipboardAssistant.Tests.csproj --no-build` çalıştır.
+   - `PROMPTS.md` sonuna güncel tarihle bu adımı ve promptun birebir tam hâlini ekle.
+```
+
+#### Kullanılan Slash Command'lar
+- Bu fazda slash command kullanılmadı; doğrudan oturum üzerinden `Forms/MainControlForm.cs` ve `PROMPTS.md` güncellendi.
+
+#### Çıktı Özeti
+- **`DashboardScrollPanel` Önbellekli Atmosfer & Temiz Kaydırma (`Forms/MainControlForm.cs`):** `DrawDashboardAtmosphere` çizimi panel istemci boyutuna uygun `Bitmap` (`Format32bppPArgb`) içinde önbelleklendi (yalnızca boyut veya tema değişiminde yeniden üretilir ve `Dispose` ile serbest bırakılır). `OnScroll`, `OnMouseWheel` ve `WndProc` (`WM_VSCROLL`/`WM_HSCROLL`/`WM_MOUSEWHEEL`) sonrasında `Invalidate(true)` + `Update()` ile `ScrollWindowEx` piksel izi giderildi.
+- **`Son Analiz Geçmişi` Kartı `DoubleBuffered` & Opak Yüzey:** `card`, `layout`, `header`, `gridFrame` (`UiTheme.MarkCardBg`) ve `_historyGrid` (`DataGridView`) üzerinde `CursorTrailManager.EnableDoubleBuffering` ile `DoubleBuffered = true` etkinleştirildi.
+- **Doğrulama:** `dotnet build ScreenClipboardAssistant.sln` **6/6 proje, 0 uyarı / 0 hata**; `dotnet test` **96/96 geçti**.
+
+#### Manuel Müdahaleler / Düzeltmeler
+- Yok.
+
+---
+
 ### 2027-01-01 — Faz 4: WinForms Masaüstü Tema Eşitleme (Obsidian/Web Parity) ve GDI+ Cilası
 
 #### Kritik Promptlar
