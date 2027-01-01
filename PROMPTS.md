@@ -4,6 +4,22 @@ Bu dosya, `ScreenClipboardAssistant` projesinin **v3.0.0** geliştirme sürecind
 
 ---
 
+## Kullanılan Slash Komutları ve Manuel Müdahaleler Özeti
+
+| Slash Komutu | Kullanım Amacı ve Fazlar |
+| :--- | :--- |
+| `/plan` | Faz 1 (v3.0.0 yönetişim, `.agents/` standartlaştırma ve Clean Architecture geçiş planı) ile Faz 2 (Core Backend, EF Core Migrations, Identity/JWT ve xUnit testleri) öncesinde adım adım mimari plan üretip insan onayı almak için kullanıldı. |
+| `/teamwork` | Faz 2 Backend kurulumu ve WinForms Obsidian tema eşitlemesi aşamalarında ayrık dosya sahipliğine sahip çoklu uzman ajan (`mimar`, `tasarimci`, `gelistirici`, `kod-inceleyici`) orkestrasyonu için kullanıldı. |
+| `/grill-me` | `feat/v3-fullstack` dalını `main` ile birleştirmeden önce güvenlik (CORS, JWT, DPAPI, `PrivacyGuardService`), mimari hijyen, Render cold-start uç durumları ve teslim dokümantasyonunu sorgulamak için kullanıldı. |
+
+### Öne Çıkan Manuel Müdahaleler ve İnsan Kararları
+- **Kapsam ve Kota Koruması (Faz 3A):** İlk `/teamwork` oturumu ara onay sırasında `Waiting for subagent` kilidinde kaldığı için proje dosyaları değiştirilmeden kapatıldı ve tek seferlik doğrudan oturumla tamamlandı; WinForms bulut gönderimi otomatik yerine yalnızca manuel butonla sınırlandırıldı ve geçici `GATE_RESULT.md` kök dizinde bırakılmadı.
+- **Regex Sınır Hatası Tespiti (Faz 3C–3D):** Canlı Neon PostgreSQL seed verisi incelenirken `PrivacyGuardService` içindeki iki gerçek regex sınır hatası (IBAN ve e-posta eşleşmesi) yakalanıp düzeltildi ve birim testlerle sabitlendi.
+- **Görüntü Düzeyinde Maskeleme & Onboarding Düzeltmeleri (Faz 3F–3I):** Veritabanındaki ham `[REDACTED: TYPE]` değerini bozmadan Web arayüzünde `tr` için `[GİZLENDİ: ...]` gösterimi, onboarding spotlight'ta tüm ekranı bulanıklaştıran `backdrop-filter` yerine `box-shadow` kesik spotlight geçişi ve tek sayfalık listede sayfalama çubuğunun gizlenmesi kullanıcı geri bildirimiyle uygulandı.
+- **WinForms Scroll Smearing & Canlı URL Varsayılanı (Faz 3K–3M):** Canlı Render URL'sinin WinForms varsayılan sunucu adresi yapılması, `Sesli Komutlar` kart kırpılmasının giderilmesi ve `Genel Bakış` kaydırma izinin (scroll smearing) `Bitmap` önbellekleme + `DoubleBuffered` ile çözülmesi gerçek masaüstü testi sonrası eklendi.
+
+---
+
 ## Kayıt Şablonu
 
 ```markdown
@@ -879,6 +895,76 @@ Ana kontrol paneli (Dashboard) arka planının `OnPaint` çizimine (`DoubleBuffe
 - **Kontroller, Kartlar ve Chip'ler (`UI/RoundedButton.cs`, `UI/ThemeSelectorButton.cs`, `UI/FlagIconRenderer.cs`, `UI/ClosableChipButton.cs`, `Forms/MainControlForm.cs`):** Tüm ikincil butonlar `#12161F` dolgu, `1px` `#242B38` kenarlık ve `8px` köşe yuvarlatmaya güncellendi; analiz modu kartlarında `#0D0F14` yüzey, hover geçişi, seçili kartta `#3B82F6` kenarlık + üst iç parlama ve tutarlı `Çıktı:` metin rengi sağlandı; özel şablon ve aktif şablon chip'lerindeki ayrı kırmızı `×` kutuları kaldırılıp tümleşik `ClosableChipButton` (normalde soluk gri, hover'da yumuşak kırmızı `×`) kullanıldı.
 - **`CursorTrailManager` Cilası (`UI/CursorTrailManager.cs`):** `IDisposable` yaşam döngüsü, `Application.ApplicationExit` temizliği, `ThemeSelectorButton` ve `ClosableChipButton` hariç tutma ve derin siyah/açık arka planlara uygun düşük opaklık ayarları uygulandı.
 - **Doğrulama:** `dotnet build ScreenClipboardAssistant.sln` (0 uyarı / 0 hata), `dotnet test tests/ScreenClipboardAssistant.Tests/ScreenClipboardAssistant.Tests.csproj --no-build` (96/96 geçti) ve sınır kontrolleri doğrulandı.
+
+#### Manuel Müdahaleler / Düzeltmeler
+- Yok.
+
+---
+
+### [2027-01-01] — v3.0.0 Teslim Öncesi Uçtan Uca Denetim, Swagger Production, ER Diyagramı ve Dokümantasyon Tamamlama
+
+#### Kritik Promptlar
+```text
+ScreenClipboardAssistant v3.0.0 deposunu aşağıdaki ders ödevi yönergesine göre uçtan uca denetle ve eksik olan tüm dosya, belge, şablon ve yapılandırmaları doğrudan tamamla. Çalışan özellikleri (WinForms, Web, API) bozma; yalnızca eksikleri gider.
+
+ÖNEMLİ — ARA ONAY İÇİN DURMA VE /teamwork BAŞLATMA:
+Doğrudan denetle, eksikleri uygula, derle/test et ve sonunda net bir "Tamamlandı / Kullanıcının Manuel Yapması Gerekenler" raporu ver.
+
+Kritik Sınırlar:
+- `web/config.js` içindeki canlı API adresini bozma.
+- `ScreenClipboardAssistant.csproj` dosyasına KESİNLİKLE yeni NuGet paketi (`PackageReference`) ekleme.
+- `web/` içinde `innerHTML`, `outerHTML`, `document.write` veya `eval(` KULLANMA.
+- Koda veya dokümanlara gerçek şifre, API anahtarı veya canlı veritabanı bağlantı dizesi YAZMA; varsa temizle ve yalnızca şablon (`appsettings.example.json` / `.env.example`) kullan.
+
+Denetlenecek ve Tamamlanacaklar:
+
+1. Proje Standartları ve Güvenlik:
+   - Mimari (Clean / N-Tier, Repository/Generic Repository, DI), DTO kullanımı, giriş doğrulama, Global Exception Handling, Code-First Migrations ve Seed Data (en az 1 Admin, 1 User + demo kayıtlar) durumunu hızlıca doğrula; eksik veya kırık bir yer varsa raporla/düzelt.
+   - API projesinde Swagger/OpenAPI'nin canlı ortamda (Production / Render) erişilebilir olduğunu kontrol et (yalnızca `IsDevelopment()` içinde kalmışsa Production'da da açılmasını sağla ki canlı Swagger linki çalışsın).
+   - Yerel ayarlar için `appsettings.example.json` (ve gerekiyorsa `.env.example`) şablonunun mevcut ve eksiksiz olduğunu doğrula.
+   - Tüm depoda unutulmuş gerçek API anahtarı, JWT secret veya connection string taraması yap.
+
+2. Ajan, Skill ve Rule Standartları:
+   - Kök dizinde `AGENTS.md` (1 adet) bulunduğunu doğrula; yoksa oluştur. İçinde mimari özet, derleme/çalıştırma komutları ve çoklu ajan orkestrasyon işleyişi yer alsın.
+   - `.agents/` yapısını kontrol et:
+     - En az **1 yönetici (orkestratör) + 3 uzman ajan** (mümkünse biri salt okunur inceleyici).
+     - En az **5 Skill (`SKILL.md`)**.
+     - En az **5 Rule (`.md`)**.
+   - Her ajan ve skill dosyasının en üstündeki YAML başlık bloğunda (`---`) en az `name` ve `description` alanlarının bulunduğunu doğrula; eksik dosya veya eksik YAML varsa projeye özgü özgün isimlerle tamamla.
+
+3. `README.md`, `docs/`, `assets/` ve Hijyen:
+   - Kök dizinde **MIT `LICENSE`** dosyası yoksa oluştur.
+   - `.gitignore` dosyasının `bin/`, `obj/`, `.vs/`, `node_modules/`, `*.db`, `*.sqlite` ve geçici dosyaları kapsadığını doğrula.
+   - `assets/` ve `docs/` klasörlerini oluştur/düzenle. `docs/er-diagram.md` içine mevcut EF Core entity'lerine dayalı temiz bir **Mermaid ER diyagramı** ekle.
+   - `README.md` dosyasını baştan sona güncelle:
+     - **En üstte (ilk satırlarda):** Tıklanabilir **Canlı Demo (Frontend)** (`https://screenclipboardassistant.vercel.app`) ve **Canlı API / Swagger** (`web/config.js` içindeki Render URL'si + `/swagger`) bağlantıları yer alsın.
+     - Proje özeti, temel özellikler (v3.0.0 yenilikleri dahil), mimari açıklama ve `docs/er-diagram.md` bağlantısı/diyagramı.
+     - Kullanılan teknolojiler ve AI araçları.
+     - Yerel kurulum ve çalıştırma adımları (API, Web, WinForms + `appsettings.example.json` notu).
+     - Masaüstü (Web + WinForms) ve mobil ekran görüntüleri için `assets/` altını gösteren yer tutucu başlıklar (mevcut görseller varsa onları bağla).
+     - 60–90 saniyelik demo video bağlantısı için belirgin bir yer tutucu (`[Demo Videosu Eklenecek - YouTube Liste Dışı / Google Drive]`).
+     - 2–3 cümlelik sade, dürüst **Yapay Zeka Kullanım Beyanı**.
+
+4. `PROMPTS.md` Denetimi:
+   - Dosyada en az 3–5 kritik promptun birebir metni, çıktı özetleri ve manuel müdahaleler/düzeltmeler bulunduğunu doğrula.
+   - Kullanılan **en az 3 farklı Antigravity slash command** (`/plan`, `/teamwork`, `/agent`, `/btw` vb. — gerçekten kullanılanlar) açıkça listelenmiş olsun; dağınıksa en üste kısa bir "Kullanılan Slash Komutları ve Manuel Müdahaleler Özeti" tablosu/bölümü ekle.
+   - Dosyanın sonuna güncel tarihle bu denetim adımını ve gönderdiğim promptun birebir tam hâlini ekle.
+
+5. Doğrulama:
+   - `dotnet build ScreenClipboardAssistant.sln` (0 hata) ve `dotnet test tests/ScreenClipboardAssistant.Tests/ScreenClipboardAssistant.Tests.csproj --no-build` çalıştır.
+   - `ScreenClipboardAssistant.csproj` içinde `PackageReference` olmadığını doğrula.
+   - Son raporda: hangi maddelerin tamamlandığını, hangi 3–4 şeyin benim tarafımdan (ekran görüntüsü, video, canlı Swagger testi, Teams `.txt`) yapılması gerektiğini madde madde özetle.
+```
+
+#### Kullanılan Slash Command'lar
+- Doğrudan oturum (önceden onaylı teslim denetimi ve eksik tamamlama; `/teamwork` başlatılmadı).
+
+#### Çıktı Özeti
+- **Swagger Production Desteği (`src/ScreenClipboardAssistant.Api/Program.cs`, `appsettings.json`, `appsettings.example.json`):** `Swagger:Enabled` ayarı varsayılan `true` (`GetValue<bool?>("Swagger:Enabled") ?? true`) olacak şekilde güncellendi; böylece Render Production ortamında `/swagger` ucu doğrudan erişilebilir hâle gelirken testlerdeki `false` geçersiz kılması korundu.
+- **Şablon ve Gizli Bilgi Hijyeni (`.env.example`):** Kök dizine yalnızca yer tutucular içeren `.env.example` eklendi; `src/`, `Services/`, `Forms/` ve `web/` genelinde gerçek şifre, API anahtarı veya bağlantı dizesi sızıntısı olmadığı doğrulandı.
+- **Ajan/Skill/Rule & Lisans Denetimi:** Kök `AGENTS.md`, `LICENSE` (MIT), `.gitignore`, 5 ajan (1 yönetici + 4 uzman, 1 salt okunur), 7 `SKILL.md` ve 5 kural `.md` dosyasının tamamının YAML `name` + `description` başlıklarıyla eksiksiz olduğu doğrulandı.
+- **ER Diyagramı ve Dokümantasyon (`docs/er-diagram.md`, `README.md`, `PROMPTS.md`):** EF Core varlıklarına dayalı Mermaid ER diyagramı oluşturuldu; `README.md` en üstte canlı Vercel/Render Swagger bağlantıları, demo video yer tutucusu, `assets/` ekran görüntüsü yer tutucuları, kurulum adımları ve Yapay Zeka Kullanım Beyanı ile güncellendi; `PROMPTS.md` başına Slash Komutları ve Manuel Müdahaleler Özeti eklendi.
+- **Doğrulama:** `dotnet build ScreenClipboardAssistant.sln` (0 hata), `dotnet test tests/ScreenClipboardAssistant.Tests/ScreenClipboardAssistant.Tests.csproj --no-build` (96/96 geçti), `ScreenClipboardAssistant.csproj` içinde 0 `PackageReference` ve `web/` içinde 0 XSS riskli desen doğrulandı.
 
 #### Manuel Müdahaleler / Düzeltmeler
 - Yok.

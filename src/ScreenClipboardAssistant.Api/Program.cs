@@ -133,7 +133,7 @@ if (!app.Configuration.GetValue<bool>("Database:SkipMigrateOnStartup"))
 app.UseExceptionHandler();
 app.UseCors("AllowedOrigins");
 
-if (app.Configuration.GetValue<bool>("Swagger:Enabled"))
+if (app.Configuration.GetValue<bool?>("Swagger:Enabled") ?? true)
 {
     app.UseSwagger();
     app.UseSwaggerUI(options =>

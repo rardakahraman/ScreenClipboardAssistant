@@ -1,130 +1,135 @@
 # ScreenClipboardAssistant v3.0.0 — Akıllı Ekran, Pano ve Bulut Asistanı
 
+> **Canlı Demo (Frontend — Vercel):** https://screenclipboardassistant.vercel.app  
+> **Canlı API / Swagger (Render + Neon PostgreSQL):** https://screenclipboardassistant.onrender.com/swagger  
+> **Canlı API Sağlık Kontrolü:** https://screenclipboardassistant.onrender.com/health
+
 **ScreenClipboardAssistant v3.0.0**, sıfır harici NuGet bağımlılıklı **.NET 11 WinForms** masaüstü asistanını koruyarak **Clean Architecture (.NET 9 ASP.NET Core RESTful API)**, **Neon PostgreSQL**, **ASP.NET Core Identity + JWT Bearer (RBAC)** ve derleme gerektirmeyen mobil uyumlu **Web istemcisi (`web/`)** ile tam yığın (full-stack) bulut senkronizasyon mimarisine taşır.
 
----
-
-## Canlı Ortamlar (Live Demo)
-
-| Bileşen | Platform | Canlı Adres |
-| :--- | :--- | :--- |
-| **Web İstemcisi (TR/EN, Koyu/Açık Tema)** | Vercel (Static `web/`) | https://screenclipboardassistant.vercel.app |
-| **RESTful API (.NET 9 Docker)** | Render + Neon PostgreSQL | https://screenclipboardassistant.onrender.com |
-| **Sağlık Kontrolü (Anonim)** | Render | https://screenclipboardassistant.onrender.com/health |
-
-> **Cold Start Notu:** Render ücretsiz katmanda uzun süre istek almayan API örneği ilk açılışta ~30–50 saniye içinde uyanır. Web arayüzündeki durum göstergesi ve WinForms `HttpClient` zaman aşımı (`65 sn`) bu açılış süresini tolere edecek şekilde yapılandırılmıştır.
+> **Cold Start Notu:** Render ücretsiz katmanda uzun süre istek almayan API örneği ilk açılışta ~30–50 saniye içinde uyanır. Web arayüzündeki durum göstergesi ve WinForms `HttpClient` zaman aşımı (`65 sn`) bu açılış süresini sorunsuz tolere eder.
 
 ---
 
-## v3.0.0 Mimari Özeti
+## Demo (Uçtan Uca Masaüstü & Web Akışı)
+
+![ScreenClipboardAssistant v3.0.0 Demo](assets/demo.gif)
+
+---
+
+## Ekran Görüntüleri
+
+### Masaüstü — WinForms İstemcisi (Obsidian Koyu Tema & Sol Kenar Çubuğu)
+![WinForms Masaüstü Kontrol Paneli](assets/winforms-desktop.png)
+
+### Masaüstü — WinForms Bulut & Web Senkronizasyonu
+![WinForms Bulut ve Web Görünümü](assets/winforms-cloud.png)
+
+### Masaüstü — Web İstemcisi (TR/EN, Koyu/Açık Tema, PrivacyGuard Maskeleme)
+![Web Masaüstü Görünümü](assets/web-desktop.png)
+
+### Mobil — Responsive Web İstemcisi (390×844)
+<p align="center">
+  <img src="assets/web-mobile.png" alt="Web Mobil Görünümü" width="320" />
+</p>
+
+---
+
+## Öne Çıkan Özellikler (v3.0.0)
+
+### 1. Masaüstü İstemcisi (`.NET 11 WinForms` — Kök Dizin, 0 Harici NuGet)
+- **Sol Kenar Çubuğu & Obsidian / Yüksek Kontrastlı Tema:** Web istemcisiyle eşleşen `240px` sidebar (`Genel Bakış`, `Prompt Şablonları`, `Sesli Komutlar`, `Bulut & Web`), önbellekli `24px` dot-grid atmosferi ve saf GDI+ vektör mod ikonları.
+- **Windows 11 Sağ Tık Menüsü & Radyal Yüzen Widget:** Ekran kesiti, pano, dosya ve PDF içeriklerini tek tıkla yakalama.
+- **Akışlı (SSE) Gemini Analizi & Dışa Aktarma:** `MINIMAL` thinking modu, kod bloğu kartları, düzenlenebilir tablo önizlemesi ve gerçek `.xlsx` / UTF-8 BOM `.csv` dışa aktarma.
+- **Çevrimdışı Yerel OCR, Gizlilik Kalkanı & Sesli Komutlar:** `Windows.Media.Ocr` ile kırpma ekranında otomatik sansür, `winmm.dll` bellek içi ses kaydı ve 50/50 görsel karşılaştırma.
+- **İsteğe Bağlı Bulut Senkronizasyonu:** Yerleşik `HttpClient` ve Windows DPAPI şifreli JWT saklama ile manuel **"Son Kaydı Buluta Gönder"** ve tek tıkla Web istemcisine erişim.
+
+### 2. Backend & Bulut Altyapısı (`src/` — `.NET 9 Clean Architecture`)
+- **Clean Architecture & Generic Repository:** `Domain`, `Application`, `Infrastructure`, `Api` katmanları, Dependency Injection, `IRepository<T>` / `Repository<T>`, DataAnnotations doğrulamalı Request/Response DTO'ları (entity sızıntısı yok).
+- **Kimlik Doğrulama & Rol Bazlı Yetkilendirme (RBAC):** ASP.NET Core Identity + JWT Bearer (`Admin` / `User`), kullanıcı veri izolasyonu, sıkı CORS (`Cors:AllowedOrigins`) ve RFC 7807 `ProblemDetails` `GlobalExceptionHandler`.
+- **Veritabanı, Migrations & Idempotent Seed:** `Sqlite` (yerel) ve `PostgreSql` (Neon bulut) için provider'a özel EF Core Code-First Migrations (`EnsureCreated()` yok), `postgres://`/`postgresql://` URI → `SSL Mode=Require` dönüştürücü ve idempotent `DatabaseSeeder` (roller, Admin/User hesapları, 3 global şablon, 3 maskeli örnek kayıt).
+- **Sunucu Tarafı `PrivacyGuardService`:** TCKN, IBAN, kredi kartı, API anahtarı, e-posta ve telefon numaralarını `150 ms` ReDoS korumasıyla otomatik maskeler.
+
+### 3. Mobil Uyumlu Web İstemcisi (`web/` — Saf HTML5/CSS3/ES6)
+- Sıfır build aracı, sıfır `node_modules` ve harici CDN olmadan Vercel / GitHub Pages üzerinde doğrudan yayınlanabilir (`manifest.webmanifest` ve gerçek uygulama simgesi dahil).
+- **TR | EN** anlık dil geçişi (`[GİZLENDİ: ...]` / `[REDACTED: ...]`), koyu/açık tema, 4 adımlı atlanabilir ilk giriş öğretici turu (kesik spotlight), 6 maddeli SSS akordeonu, Hakkında/İletişim modalı, masaüstü uyumlu imleç ışıltısı + Fluent Reveal kart parlaması, tema uyumlu dosya sürükle-bırak alanı, hızlı kopyala, toast bildirimleri ve `/` arama kısayolu.
+- Tüm dinamik içerikler XSS'e karşı yalnızca `textContent` ve güvenli DOM düğümleriyle oluşturulur (`innerHTML` yok).
+
+---
+
+## Mimari ve Veri Modeli
+
+Detaylı EF Core Varlık-İlişki diyagramı ve şema notları için: **[docs/er-diagram.md](docs/er-diagram.md)**
 
 ```mermaid
 flowchart LR
     WF[".NET 11 WinForms\n(0 NuGet · Yerleşik HttpClient · DPAPI)"] -->|HTTPS + JWT| API
     WEB["Mobil Uyumlu Web UI\n(web/ · Saf HTML5/CSS3/ES6)"] -->|HTTPS + JWT| API
-    API["ASP.NET Core Web API (.NET 9)\nDTO · RBAC · CORS · ProblemDetails"] --> APP["Application\nUse Cases · PrivacyGuard · DTO"]
+    API["ASP.NET Core Web API (.NET 9)\nDTO · RBAC · CORS · Swagger · ProblemDetails"] --> APP["Application\nUse Cases · PrivacyGuard · DTO"]
     APP --> DOM["Domain\nSaf Varlıklar ve Kurallar"]
     API --> INF["Infrastructure\nEF Core · Identity · JWT · Migrations"]
     INF --> DB[("PostgreSQL (Neon)\nveya SQLite (Yerel)")]
     API -.->|Opsiyonel AI Analiz| GEM["Google Gemini API"]
 ```
 
-### Temel Mimari İlkeler
-- **İstemciler Yalnızca REST API'ye Bağlanır:** WinForms ve Web istemcileri veritabanına doğrudan bağlanmaz; EF Core yalnızca `Infrastructure` katmanında yaşar.
-- **WinForms Sıfır Harici NuGet ve Çevrimdışı Öncelik:** Kök dizindeki `ScreenClipboardAssistant.csproj` (`net11.0-windows10.0.19041.0`) hiçbir harici NuGet paketi içermez. Kullanıcı bulut hesabına giriş yapmamışsa uygulama `%LocalAppData%\ScreenClipboardAssistant\` üzerinde %100 çevrimdışı çalışmaya devam eder; buluta gönderim yalnızca manuel **"Son Kaydı Buluta Gönder"** butonuyla yapılır.
-- **Gizlilik Kalkanı (`PrivacyGuardService`):** API anahtarları (`AIza...`, `sk-...`, `ghp_...`, `AKIA...`, JWT), parolalar, TCKN (mod-10/11), IBAN (mod-97), kredi kartı (Luhn), e-posta ve telefon numaraları `150 ms` ReDoS korumasıyla hem masaüstünde hem sunucu tarafında otomatik olarak `[REDACTED: ...]` etiketleriyle maskelenir.
-- **Güvenlik ve Temiz Veri Sözleşmesi:** Tüm API uç noktaları Entity yerine Request/Response DTO döner; `Admin` / `User` rol ayrımı (`[Authorize(Roles = "Admin")]`), sıkı CORS (`Cors:AllowedOrigins`), RFC 7807 `ProblemDetails` global hata yönetimi, Windows DPAPI token/anahtar şifrelemesi ve provider'a özel EF Core Code-First Migrations (`Sqlite` + `PostgreSql`, `EnsureCreated()` olmadan) kullanılır.
+---
+
+## Kullanılan Teknolojiler ve Yapay Zekâ Araçları
+
+- **Masaüstü:** .NET 11 (`net11.0-windows10.0.19041.0`), C#, Windows Forms, GDI+, Windows DPAPI, `Windows.Media.Ocr`, `winmm.dll` (0 harici NuGet)
+- **Backend:** .NET 9, ASP.NET Core Web API, Entity Framework Core 9, Npgsql (PostgreSQL), SQLite, ASP.NET Core Identity, JWT Bearer, Swashbuckle (Swagger/OpenAPI), Docker
+- **Web:** Saf HTML5, CSS3, ES6 JavaScript, Web App Manifest (0 build aracı, 0 `node_modules`)
+- **Test:** xUnit, `Microsoft.AspNetCore.Mvc.Testing` (96 birim ve entegrasyon testi)
+- **Bulut & Yayın:** Render (Docker Web Service), Neon (Managed PostgreSQL), Vercel (Static Web)
+- **AI Araçları:** Google Antigravity IDE (çoklu ajan orkestrasyonu: `.agents/` altında 5 ajan, 7 skill, 5 kural) ve Google Gemini API
 
 ---
 
-## Öne Çıkan Özellikler
-
-### 1. Masaüstü İstemcisi (`.NET 11 WinForms` — Kök Dizin)
-- **Windows 11 Sağ Tık Menüsü & Radyal Yüzen Widget:** Ekran kesiti, pano, dosya ve PDF içeriklerini tek tıkla yakalama.
-- **Akışlı (SSE) Gemini Analizi:** `MINIMAL` thinking modu, kod bloğu kartları, düzenlenebilir tablo önizlemesi ve gerçek **`.xlsx`** / UTF-8 BOM **`.csv`** dışa aktarma.
-- **Çevrimdışı Yerel OCR & Gizlilik Kalkanı:** `Windows.Media.Ocr` ile kırpma ekranında otomatik hassas veri sansürü, sesli komutlar (`winmm.dll`) ve çoklu görsel 50/50 karşılaştırma.
-- **İsteğe Bağlı Bulut Senkronizasyonu:** `Ayarlar → Yapay Zekâ & API` altındaki Bulut Hesabı kartından `/health` testi, Giriş/Kayıt/Çıkış, DPAPI ile şifreli JWT saklama, manuel son kaydı buluta gönderme ve bulut kayıt/şablon yenileme.
-
-### 2. Backend & Bulut Altyapısı (`src/` — `.NET 9`)
-- **Kimlik Doğrulama & Roller:** `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/me`.
-- **Kayıt Yönetimi:** `GET /api/v1/captures` (sayfalama, arama, kaynak filtresi), `GET /api/v1/captures/{id}`, `GET /api/v1/captures/{id}/image`, `POST /api/v1/captures` (JSON + Base64 görsel + opsiyonel Gemini analizi), `POST /api/v1/captures/upload` (`multipart/form-data`), `DELETE /api/v1/captures/{id}`.
-- **Prompt Şablonları & Admin:** `GET/POST/DELETE /api/v1/prompt-templates` (kişisel + global erişim), `GET /api/v1/admin/stats`, `GET/POST/DELETE /api/v1/admin/prompt-templates` (yalnızca `Admin`).
-- **Bulut Deploy & Otomatik Seed:** `PORT` ortam değişkeni desteği, `postgres://`/`postgresql://` URI → `SSL Mode=Require` Npgsql dönüştürücü, multi-stage `Dockerfile` ve idempotent `DatabaseSeeder` (roller, yapılandırılmış hesaplar, 3 Türkçe global şablon ve maskeli 3 örnek kayıt).
-
-### 3. Mobil Uyumlu Web İstemcisi (`web/` — Saf HTML5/CSS3/ES6)
-- Sıfır build aracı, sıfır `node_modules` ve harici CDN olmadan GitHub Pages / Vercel'de doğrudan yayınlanabilir (`manifest.webmanifest` + uygulama simgesi dahil).
-- **TR | EN** anlık dil geçişi, varsayılan koyu tema + dengeli açık tema, geniş masaüstü yan menüsü (`>= 1080px`) + `375px` mobil responsive düzen.
-- Masaüstü uygulamasıyla uyumlu imleç ışıltısı/iz efekti, Fluent Reveal kart parlaması, `[REDACTED: ...]` monospace etiket vurgusu, kartlarda hızlı kopyala, minimalist toast bildirimleri, `/` arama kısayolu ve `textContent` tabanlı XSS koruması (`innerHTML` yok).
-
----
-
-## Proje Yapısı
-
-```text
-ScreenClipboardAssistant/
-├── .agents/                                   # 1 Yönetici + 4 Uzman Ajan, yetenekler ve kurallar
-├── Data/ Forms/ Interop/ Models/ Package/     # .NET 11 WinForms masaüstü istemcisi (kök dizinde)
-├── Properties/ Services/ Shell/ UI/
-├── src/
-│   ├── ScreenClipboardAssistant.Domain/       # Saf iş varlıkları ve enum'lar
-│   ├── ScreenClipboardAssistant.Application/  # Servisler, DTO'lar, PrivacyGuardService
-│   ├── ScreenClipboardAssistant.Infrastructure/ # EF Core, SQLite & PostgreSQL Migrations, Seed, Identity, JWT
-│   └── ScreenClipboardAssistant.Api/          # ASP.NET Core REST API, CORS, GlobalExceptionHandler, /health
-├── web/                                       # Sıfır build araçlı mobil uyumlu Web istemcisi
-├── tests/
-│   └── ScreenClipboardAssistant.Tests/        # 96 xUnit birim ve entegrasyon testi
-├── Dockerfile                                 # .NET 9 multi-stage bulut konteyneri
-├── ScreenClipboardAssistant.csproj            # .NET 11 WinForms (0 harici NuGet)
-├── ScreenClipboardAssistant.sln               # 6 projeli tam solution
-├── AGENTS.md                                  # Mimari ve ajan orkestrasyon rehberi
-├── PROMPTS.md                                 # Faz bazlı yapay zekâ geliştirme ve denetim günlüğü
-└── README.md
-```
-
----
-
-## Kurulum, Derleme ve Test
+## Yerel Kurulum ve Çalıştırma
 
 ### Gereksinimler
 - **Backend / Testler:** .NET 9 SDK
 - **Masaüstü WinForms İstemcisi:** Windows 10 (19041+) / Windows 11 + .NET 11 SDK (Windows Desktop)
 
-### Tüm Solution'ı Derleme ve Test Etme
-```powershell
-# 6 projeyi birden derle (WinForms + Domain + Application + Infrastructure + Api + Tests)
-dotnet build ScreenClipboardAssistant.sln
-
-# Tüm birim ve entegrasyon testlerini çalıştır (96/96)
-dotnet test tests/ScreenClipboardAssistant.Tests/ScreenClipboardAssistant.Tests.csproj
-```
-
-### API'yi Yerelde Çalıştırma
-Gerçek gizli anahtarlar depoda tutulmaz. `src/ScreenClipboardAssistant.Api/appsettings.example.json` şablonunu referans alarak `.NET User Secrets` veya ortam değişkenleriyle en azından `Jwt:Key` (≥ 32 bayt), `SeedAdmin` ve `SeedUser` değerlerini tanımlayın:
+### 1. Yapılandırma Şablonları (Sır Yönetimi)
+Depoda gerçek API anahtarı, JWT signing key veya veritabanı parolası bulunmaz. Yerel veya bulut kurulumda şu şablonları referans alın:
+- [src/ScreenClipboardAssistant.Api/appsettings.example.json](src/ScreenClipboardAssistant.Api/appsettings.example.json)
+- [.env.example](.env.example)
 
 ```powershell
+# Yerel geliştirme için minimum User Secrets yapılandırması
 dotnet user-secrets --project src/ScreenClipboardAssistant.Api set "Jwt:Key" "<en-az-32-karakter-guclu-anahtar>"
-dotnet run --project src/ScreenClipboardAssistant.Api
+dotnet user-secrets --project src/ScreenClipboardAssistant.Api set "SeedAdmin:Email" "admin@example.local"
+dotnet user-secrets --project src/ScreenClipboardAssistant.Api set "SeedAdmin:Password" "Admin1234!"
+dotnet user-secrets --project src/ScreenClipboardAssistant.Api set "SeedUser:Email" "user@example.local"
+dotnet user-secrets --project src/ScreenClipboardAssistant.Api set "SeedUser:Password" "User1234!"
 ```
 
-### Masaüstü İstemcisini Çalıştırma
+### 2. Derleme ve Test (6 Proje · 96/96 Test)
 ```powershell
-dotnet run --project ScreenClipboardAssistant.csproj
+dotnet build ScreenClipboardAssistant.sln
+dotnet test tests/ScreenClipboardAssistant.Tests/ScreenClipboardAssistant.Tests.csproj --no-build
 ```
 
-### Bulut Ortam Değişkenleri (Render / Docker + Neon PostgreSQL)
-- `Database__Provider=PostgreSql`
-- `ConnectionStrings__DefaultConnection=postgresql://...` (`SSL Mode=Require` otomatik uygulanır)
-- `Jwt__Issuer`, `Jwt__Audience`, `Jwt__Key`
-- `Cors__AllowedOrigins__0=https://screenclipboardassistant.vercel.app`
-- `SeedAdmin__Email`, `SeedAdmin__Password`, `SeedUser__Email`, `SeedUser__Password`
-- *(Opsiyonel)* `Gemini__ApiKey`
+### 3. API, WinForms ve Web Çalıştırma
+```powershell
+# 1) ASP.NET Core REST API (Swagger: http://localhost:5000/swagger)
+dotnet run --project src/ScreenClipboardAssistant.Api
+
+# 2) .NET 11 WinForms Masaüstü Uygulaması
+dotnet run --project ScreenClipboardAssistant.csproj
+
+# 3) Statik Web İstemcisi (herhangi bir statik sunucu ile, ör. Python veya VS Code Live Server)
+python -m http.server 5173 --directory web
+```
 
 ---
 
-## Yapay Zekâ Destekli Geliştirme Süreci
+## Yapay Zekâ Kullanım Beyanı
 
-Bu proje `.agents/` altındaki 5 uzman ajan rolü (Yönetici, Mimar, Geliştirici, Tasarımcı, Salt Okunur Kod İnceleyici) ve modüler kural seti doğrultusunda fazlar hâlinde geliştirilmiştir. Tüm fazların tam prompt kayıtları, alınan mimari kararlar ve manuel müdahaleler [PROMPTS.md](PROMPTS.md) dosyasında belgelenmiştir.
+Bu projenin v3.0.0 Clean Architecture backend, PostgreSQL/bulut dağıtımı, mobil uyumlu web istemcisi, WinForms tema/sidebar yenilemesi ve test kapsamı **Google Antigravity** ortamında `.agents/` altında tanımlanan 5 uzman ajan rolü, 7 skill ve 5 kural eşliğinde geliştirilmiştir. Tüm mimari kararlar, güvenlik sınırları, canlı bulut yapılandırmaları ve görsel doğrulamalar geliştirici tarafından incelenerek onaylanmış; kritik promptlar, kullanılan slash komutları ve manuel müdahaleler şeffaf biçimde [PROMPTS.md](PROMPTS.md) ve [AGENTS.md](AGENTS.md) dosyalarında belgelenmiştir.
 
 ---
 
-© 2026–2027 Recep Arda Kahraman — Tüm hakları saklıdır (All Rights Reserved). Bu depo portföy ve değerlendirme amaçlı paylaşılmıştır.
+## Lisans
+
+Bu proje [MIT Lisansı](LICENSE) altında lisanslanmıştır. © 2026–2027 Recep Arda Kahraman.
