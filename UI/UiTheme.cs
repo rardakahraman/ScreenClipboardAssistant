@@ -61,6 +61,7 @@ public static class UiTheme
 
     // Dynamic Light / Dark Color Palette (Deep Obsidian Dark + High-Contrast Clean Light)
     public static Color Background => IsDarkMode ? ColorTranslator.FromHtml("#07080B") : ColorTranslator.FromHtml("#F4F5F8");
+    public static Color SidebarBackground => IsDarkMode ? ColorTranslator.FromHtml("#090B10") : ColorTranslator.FromHtml("#F8FAFC");
     public static Color Surface => Background;
     public static Color TabStripSurface => IsDarkMode ? ColorTranslator.FromHtml("#080A0E") : ColorTranslator.FromHtml("#EBEEF4");
     public static Color CardSurface => IsDarkMode ? ColorTranslator.FromHtml("#0D0F14") : ColorTranslator.FromHtml("#FFFFFF");
@@ -590,11 +591,20 @@ public static class UiTheme
                 ApplyScrollbarTheme(sb);
                 break;
 
+            case SidebarNavButton navBtn:
+                navBtn.Invalidate();
+                break;
+
+            case ModeIconBadge iconBadge:
+                iconBadge.Invalidate();
+                break;
+
             case Panel pnl:
                 pnl.ForeColor = TextPrimary;
                 var tag = pnl.Tag as string;
                 if (tag == TagDivider) pnl.BackColor = Border;
                 else if (tag == TagSurfacePanel) pnl.BackColor = Surface;
+                else if (tag == TagSidebarPanel) pnl.BackColor = SidebarBackground;
                 else if (tag == TagCardBgPanel) pnl.BackColor = CardSurface;
                 else if (tag == TagInsetBgPanel) pnl.BackColor = SurfaceLow;
                 if (pnl.AutoScroll)
@@ -611,6 +621,8 @@ public static class UiTheme
     public static T MarkSecondary<T>(T label) where T : Label { label.Tag = TagSecondaryText; label.UseMnemonic = false; label.ForeColor = TextSecondary; return label; }
     public static T MarkAccentPrimary<T>(T label) where T : Label { label.Tag = TagAccentPrimary; label.UseMnemonic = false; label.ForeColor = Primary; return label; }
     public static T MarkAccentSecondary<T>(T label) where T : Label { label.Tag = TagAccentSecondary; label.UseMnemonic = false; label.ForeColor = Secondary; return label; }
+    private const string TagSidebarPanel = "THEME_SIDEBAR";
+    public static T MarkSidebar<T>(T panel) where T : Panel { panel.Tag = TagSidebarPanel; panel.BackColor = SidebarBackground; return panel; }
     public static T MarkSurface<T>(T panel) where T : Panel { panel.Tag = TagSurfacePanel; panel.BackColor = Surface; return panel; }
     public static T MarkCardBg<T>(T panel) where T : Panel { panel.Tag = TagCardBgPanel; panel.BackColor = CardSurface; return panel; }
     public static T MarkInsetBg<T>(T panel) where T : Panel { panel.Tag = TagInsetBgPanel; panel.BackColor = SurfaceLow; return panel; }
@@ -777,27 +789,35 @@ public static class UiTheme
                 460f,
                 IsDarkMode ? Color.FromArgb(20, 37, 99, 235) : Color.FromArgb(14, 29, 78, 216));
 
+            // Top-left soft cobalt radial edge glow
+            var tlCenter = new PointF(originOffset.X + 80f, originOffset.Y + 60f);
+            DrawRadialAtmosphereGlow(
+                g,
+                tlCenter,
+                420f,
+                IsDarkMode ? Color.FromArgb(26, 59, 130, 246) : Color.FromArgb(14, 29, 78, 216));
+
             // Bottom-right faint amber-blue radial edge glow
             var brCenter = new PointF(originOffset.X + viewportRect.Width - 40f, originOffset.Y + viewportRect.Height - 20f);
             DrawRadialAtmosphereGlow(
                 g,
                 brCenter,
-                440f,
-                IsDarkMode ? Color.FromArgb(14, 59, 130, 246) : Color.FromArgb(9, 37, 99, 235));
+                460f,
+                IsDarkMode ? Color.FromArgb(20, 59, 130, 246) : Color.FromArgb(12, 37, 99, 235));
             DrawRadialAtmosphereGlow(
                 g,
                 new PointF(brCenter.X - 24f, brCenter.Y - 12f),
-                320f,
-                IsDarkMode ? Color.FromArgb(13, 245, 158, 11) : Color.FromArgb(9, 217, 119, 6));
+                340f,
+                IsDarkMode ? Color.FromArgb(18, 245, 158, 11) : Color.FromArgb(11, 217, 119, 6));
 
-            // Low-opacity 24px dot-grid (clipped to visible region for fast zero-flicker repaints)
+            // Visible yet eye-friendly 24px dot-grid (clipped to visible region for fast zero-flicker repaints)
             const int spacing = 24;
             var clip = Rectangle.Intersect(viewportRect, Rectangle.Ceiling(g.ClipBounds));
             if (!clip.IsEmpty)
             {
                 var dotColor = IsDarkMode
-                    ? Color.FromArgb(18, 255, 255, 255)
-                    : Color.FromArgb(20, 15, 23, 42);
+                    ? Color.FromArgb(24, 255, 255, 255)
+                    : Color.FromArgb(24, 15, 23, 42);
                 using var dotBrush = new SolidBrush(dotColor);
 
                 var offsetX = ((originOffset.X % spacing) + spacing) % spacing;
@@ -811,7 +831,7 @@ public static class UiTheme
                 {
                     for (var x = startX; x <= clip.Right + 2; x += spacing)
                     {
-                        g.FillEllipse(dotBrush, x - 0.85f, y - 0.85f, 1.7f, 1.7f);
+                        g.FillEllipse(dotBrush, x - 0.9f, y - 0.9f, 1.8f, 1.8f);
                     }
                 }
             }
@@ -979,11 +999,11 @@ public sealed class RoundedCardPanel : Panel
             try
             {
                 g.SetClip(path, CombineMode.Intersect);
-                var glowH = Math.Max(16f, rect.Height * 0.48f);
+                var glowH = Math.Max(22f, rect.Height * 0.52f);
                 var glowRect = new RectangleF(rect.X, rect.Y, rect.Width, glowH);
                 var glowTop = UiTheme.IsDarkMode
-                    ? Color.FromArgb(26, 59, 130, 246)
-                    : Color.FromArgb(15, 29, 78, 216);
+                    ? Color.FromArgb(38, 59, 130, 246)
+                    : Color.FromArgb(22, 29, 78, 216);
                 using var glowBrush = new LinearGradientBrush(
                     glowRect,
                     glowTop,
@@ -991,10 +1011,10 @@ public sealed class RoundedCardPanel : Panel
                     LinearGradientMode.Vertical);
                 g.FillRectangle(glowBrush, glowRect);
 
-                var insetX = Math.Min(CornerRadius, rect.Width * 0.25f);
+                var insetX = Math.Min(CornerRadius, rect.Width * 0.22f);
                 using var topHairline = new Pen(
-                    UiTheme.IsDarkMode ? Color.FromArgb(45, 96, 165, 250) : Color.FromArgb(32, 37, 99, 235),
-                    1f);
+                    UiTheme.IsDarkMode ? Color.FromArgb(95, 96, 165, 250) : Color.FromArgb(55, 37, 99, 235),
+                    1.2f);
                 g.DrawLine(topHairline, rect.X + insetX, rect.Y + 1f, rect.Right - insetX, rect.Y + 1f);
             }
             finally
@@ -1003,7 +1023,7 @@ public sealed class RoundedCardPanel : Panel
             }
         }
 
-        using var pen = new Pen(border, IsHighlighted ? 1.2f : 1f);
+        using var pen = new Pen(border, IsHighlighted ? 1.5f : 1f);
         g.DrawPath(pen, path);
     }
 }

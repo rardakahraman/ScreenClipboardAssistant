@@ -440,14 +440,14 @@ public static class LocalizationService
         ["AboutDataFlowLocal"] = ("Yerelde işlenen: API anahtarı (DPAPI), çevrimdışı OCR, ses kaydı (RAM), Gizlilik Kalkanı taraması, ayarlar/geçmiş ve SHA-256 önbellek.", "Processed locally: API key (DPAPI), offline OCR, voice recording (RAM), Privacy Shield scanning, settings/history, and SHA-256 cache."),
         ["AboutDataFlowCloud"] = ("Buluta gönderilen: Yalnızca analiz etmeyi onayladığınız içerik (maskelenmiş metin/görsel veya sesli komut) doğrudan Google Gemini API'ye iletilir.", "Sent to cloud: Only content you explicitly approve for analysis (masked text/images or voice command) is sent directly to the Google Gemini API."),
 
-        ["AboutWhatsNewTitle"] = ("Bu Sürümdeki Yenilikler", "What's New in This Release"),
-        ["AboutWhatsNew1"] = ("• Gizlilik Kalkanı ve OCR Otomatik Ekran Sansürü: Gönderim öncesi metin ve ekran görüntülerinde hassas verileri otomatik tespit edip maskeleme.", "• Privacy Shield & OCR Auto Screen Redaction: Automatic detection and masking of sensitive data in text and screenshots before sending."),
-        ["AboutWhatsNew2"] = ("• Sözdizimi Renklendirmeli Kod Bloğu Kartları ve 50/50 Görsel Karşılaştırma: Tek tıkla kod kopyalama ve senkronize yakınlaştırmalı yan yana inceleme.", "• Syntax-Highlighted Code Block Cards & 50/50 Image Comparison: One-click code copy and synchronized zoomable side-by-side inspection."),
-        ["AboutWhatsNew3"] = ("• Sistemi Takip Et Tema & Koyu Kaydırma Çubukları: Windows temasıyla anlık uyum ve orantılı sütunlu, göreli tarihli Son Analiz Geçmişi.", "• Follow System Theme & Dark Scrollbars: Live sync with Windows theme plus proportional-column, relative-date Recent Analysis History."),
-        ["AboutWhatsNew4"] = ("• Atomik .tmp/.bak JSON ve 429/503 Otomatik Yeniden Deneme: Veri kaybına karşı atomik kayıt ve geçici API hatalarında Yeniden Dene desteği.", "• Atomic .tmp/.bak JSON & 429/503 Auto-Retry: Crash-safe atomic saves plus automatic retry and Retry button on transient API errors."),
-        ["AboutWhatsNew5"] = ("• SHA-256 ThumbnailCache: Geçmiş ve karşılaştırma önizlemelerinde hızlı yükleme ve kontrollü bellek tüketimi.", "• SHA-256 ThumbnailCache: Fast preview loading with bounded memory footprint for history and comparisons."),
-        ["AboutWhatsNew6"] = ("• Erken OverlaySnipForm Bellek Salınımı: Ekran yakalama onaylandığı anda yüksek çözünürlüklü tam ekran tamponunun serbest bırakılması.", "• Early OverlaySnipForm Memory Release: Releases the full-screen high-DPI capture buffer immediately after region confirmation."),
-        ["AboutWhatsNew7"] = ("• Pano Bildirimi Hover Lock: Fare bildirim kartının üzerindeyken otomatik kapanmayı duraklatan sessiz pano izleme deneyimi.", "• Clipboard Toast Hover Lock: Pauses auto-dismiss while hovering over the smart clipboard notification card."),
+        ["AboutWhatsNewTitle"] = ("v2 → v3 Yenilikler", "What's New in v3.0"),
+        ["AboutWhatsNew1"] = ("• Full-stack Bulut & Web İstemcisi Entegrasyonu: .NET 9 REST API, Neon PostgreSQL ve Vercel mobil uyumlu web istemcisiyle tam bulut deneyimi.", "• Full-stack Cloud & Web Client Integration: Complete cloud workflow powered by .NET 9 REST API, Neon PostgreSQL, and Vercel mobile-friendly web client."),
+        ["AboutWhatsNew2"] = ("• PrivacyGuard Otomatik Gizlilik Maskelemesi: IBAN, telefon, e-posta, TCKN ve API anahtarları hem masaüstünde hem sunucuda otomatik maskelenir.", "• PrivacyGuard Automatic Privacy Masking: IBANs, phone numbers, emails, national IDs, and API keys are masked automatically on desktop and server."),
+        ["AboutWhatsNew3"] = ("• DPAPI ve JWT Tabanlı Güvenli Senkronizasyon: Bulut oturum tokenları Windows DPAPI ile şifrelenir; isteğe bağlı manuel kayıt aktarımı sunulur.", "• Secure DPAPI & JWT Synchronization: Cloud session tokens are encrypted via Windows DPAPI with optional manual capture upload."),
+        ["AboutWhatsNew4"] = ("• Obsidian Koyu / Yüksek Kontrastlı Açık Tema & Sol Kenar Çubuğu: Web istemcisiyle uyumlu modern sidebar düzeni ve 24px dot-grid atmosferi.", "• Obsidian Dark / High-Contrast Light Theme & Sidebar Layout: Web-matched minimalist sidebar layout with subtle 24px dot-grid atmosphere."),
+        ["AboutWhatsNew5"] = ("• Saf GDI+ Vektör Mod İkonları & Yenilenen Bileşenler: Sıfır harici NuGet ile 4 analiz modu için vektör ikonlar ve entegre kapatmalı şablon/sesli komut bileşenleri.", "• Pure GDI+ Vector Mode Icons & Polished Components: Zero external NuGet vector icons for all 4 analysis modes plus refined template and voice chips."),
+        ["AboutWhatsNew6"] = ("• Genişletilmiş TR/EN Dil Desteği ve Arayüz Bütünlüğü: Masaüstü ve web arasında sadeleştirilmiş ürün dili, SSS ve öğretici tur ile tutarlı deneyim.", "• Expanded TR/EN Localization & UI Cohesion: Consistent product language across desktop and web with FAQ and onboarding guidance."),
+        ["AboutWhatsNew7"] = ("• Çevrimdışı Öncelikli Mimari Korundu: Bulut hesabı olmadan yerel OCR, Gemini SSE, .xlsx/CSV dışa aktarma ve atomik JSON geçmişi %100 çalışmaya devam eder.", "• Offline-First Architecture Preserved: Local OCR, Gemini SSE, .xlsx/CSV export, and atomic JSON history continue working 100% offline without a cloud account."),
         ["AboutShowAllBtn"] = ("Tümünü Göster", "Show All"),
         ["AboutCollapseBtn"] = ("Daralt", "Collapse"),
 
@@ -568,7 +568,20 @@ public static class LocalizationService
         ["CloudHealthOk"] = ("API sağlıklı ve erişilebilir (/health: 200 OK).", "API is healthy and reachable (/health: 200 OK)."),
         ["CloudNoLocalHistory"] = ("Buluta gönderilecek yerel geçmiş kaydı bulunamadı.", "No local history entry found to send to the cloud."),
         ["CloudPushSuccess"] = ("Son kayıt buluta gönderildi.", "Latest capture sent to cloud."),
-        ["CloudLogoutDone"] = ("Bulut oturumu kapatıldı. Yerel çalışma devam ediyor.", "Signed out of cloud account. Local mode continues.")
+        ["CloudLogoutDone"] = ("Bulut oturumu kapatıldı. Yerel çalışma devam ediyor.", "Signed out of cloud account. Local mode continues."),
+
+        // Dashboard Cloud & Web Section
+        ["NavCloudWeb"] = ("Bulut & Web", "Cloud & Web"),
+        ["CloudWebViewSubtitle"] = ("Web istemcisine tek tıkla ulaşın ve bulut senkronizasyon durumunuzu yönetin.", "Open the web client in one click and manage your cloud synchronization status."),
+        ["CloudWebClientCardTitle"] = ("Web İstemcisi", "Web Client"),
+        ["CloudWebClientCardDesc"] = ("Buluta aktardığınız ekran kesiti ve pano kayıtlarına herhangi bir tarayıcıdan veya mobilden erişin. Tüm hassas veriler PrivacyGuard ile otomatik maskelenir.", "Access your synced screen and clipboard captures from any desktop or mobile browser. All sensitive data is automatically masked by PrivacyGuard."),
+        ["OpenWebClientBtn"] = ("Web İstemcisini Aç", "Open Web Client"),
+        ["CloudSyncPanelCardTitle"] = ("Bulut Senkronizasyonu", "Cloud Synchronization"),
+        ["CloudManageSettingsBtn"] = ("Bulut Ayarlarını Yönet", "Manage Cloud Settings"),
+        ["CloudSummaryKey"] = ("Bulut", "Cloud"),
+        ["CloudSummaryConnected"] = ("Bağlı", "Connected"),
+        ["CloudSummaryNotConfigured"] = ("Kapalı", "Off"),
+        ["CloudStatusNotConfiguredBadge"] = ("Yapılandırılmadı", "Not Configured")
     };
 
     public static void InitializeFromSettings(SettingsStore store)
